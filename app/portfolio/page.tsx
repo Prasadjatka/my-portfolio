@@ -16,6 +16,9 @@ export default function Portfolio() {
 
   return (
     <>
+      {/* Fixed gradient background layer: completely stable, never scrolls */}
+      <div className="fixed-bg" aria-hidden="true" />
+
       {/* CSS Layout mapping with the high-performance Next.js font variables */}
       <style>{`
         :root{
@@ -41,12 +44,30 @@ export default function Portfolio() {
           scroll-behavior:smooth;
         }
 
-        body {
+        html, body {
           font-family: var(--font-poppins), 'Poppins', sans-serif;
-          background: linear-gradient(135deg, #ffffff 0%, #faf5ff 40%, #f3e8ff 100%);
+          background: linear-gradient(135deg, #ffffff 0%, #faf5ff 40%, #f3e8ff 100%) !important;
+          background-attachment: fixed !important;
+          background-size: cover !important;
+          background-repeat: no-repeat !important;
           color: var(--text) !important;
           overflow-x:hidden;
           min-height:100vh;
+        }
+
+        /* Fixed background element guarantees 100% stable background across all browsers */
+        .fixed-bg {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100vw;
+          height: 100vh;
+          background: linear-gradient(135deg, #ffffff 0%, #faf5ff 40%, #f3e8ff 100%);
+          background-attachment: fixed;
+          background-size: cover;
+          background-repeat: no-repeat;
+          z-index: -2;
+          pointer-events: none;
         }
 
         /* ===== DECORATIVE BACKGROUNDS ===== */
@@ -60,6 +81,7 @@ export default function Portfolio() {
           background: radial-gradient(circle, rgba(139,92,246,.45), transparent 70%);
           opacity:.14;
           z-index:-1;
+          pointer-events: none;
         }
 
         body::after {
@@ -72,6 +94,7 @@ export default function Portfolio() {
           background: radial-gradient(circle, rgba(236,72,153,.25), transparent 70%);
           opacity:.12;
           z-index:-1;
+          pointer-events: none;
         }
 
         /* ===== LAYOUT ===== */
