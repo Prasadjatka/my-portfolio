@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 
 export default function Portfolio() {
-  // Load FontAwesome version 6.5.0 natively inside useEffect to prevent SSR mismatches
+  // Load FontAwesome and Poppins Google Fonts natively to guarantee exact styling
   useEffect(() => {
     if (!document.getElementById('font-awesome-css')) {
       const faLink = document.createElement('link');
@@ -11,6 +11,13 @@ export default function Portfolio() {
       faLink.rel = 'stylesheet';
       faLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css';
       document.head.appendChild(faLink);
+    }
+    if (!document.getElementById('poppins-font-css')) {
+      const poppinsLink = document.createElement('link');
+      poppinsLink.id = 'poppins-font-css';
+      poppinsLink.rel = 'stylesheet';
+      poppinsLink.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap';
+      document.head.appendChild(poppinsLink);
     }
   }, []);
 
@@ -21,6 +28,8 @@ export default function Portfolio() {
 
       {/* CSS Layout mapping with the high-performance Next.js font variables */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
         :root{
           --text:#1e1b4b;
           --muted:#6b7280;
@@ -38,6 +47,7 @@ export default function Portfolio() {
           margin:0;
           padding:0;
           box-sizing:border-box;
+          font-family: 'Poppins', var(--font-poppins), sans-serif;
         }
 
         html {
@@ -45,7 +55,7 @@ export default function Portfolio() {
         }
 
         html, body {
-          font-family: var(--font-poppins), 'Poppins', sans-serif;
+          font-family: 'Poppins', var(--font-poppins), sans-serif !important;
           background: linear-gradient(135deg, #ffffff 0%, #faf5ff 40%, #f3e8ff 100%) !important;
           background-attachment: fixed !important;
           background-size: cover !important;
