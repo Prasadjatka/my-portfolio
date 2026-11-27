@@ -802,6 +802,23 @@ export default function Portfolio() {
             <p>Selected work and featured case studies.</p>
           </div>
           <div className="projects-grid">
+            {/* Project 0 - PrasadToday Newspaper */}
+            <div className="project-card glass">
+              <div className="project-image">
+                <span className="proj-emoji">📰</span>
+                <span className="label">PrasadToday</span>
+              </div>
+              <div className="project-content">
+                <h3>PrasadToday - Daily Newspaper</h3>
+                <p><strong>Python, Next.js, Broadsheet Layout, REST API</strong></p>
+                <p>Personalized newspaper engine. Users select preferred genres (Sports, Business, India, Internationals, Movies &amp; TV) to dynamically render an authentic broadsheet newspaper.</p>
+                <br />
+                <div style={{ textAlign: 'center', display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <a href="/portfolio/projects/prasad-today" className="btn-links">Go To Live Website</a>
+                </div>
+              </div>
+            </div>
+
             {/* Project 1 */}
             <div className="project-card glass">
               <div className="project-image">

@@ -61,7 +61,7 @@ export default function HomePage() {
         {/* Quick stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl w-full">
           {[
-            { label: "Projects", value: "9+" },
+            { label: "Projects", value: "10+" },
             { label: "Tech Skills", value: "20+" },
             { label: "GPA", value: "94%" },
             { label: "Role", value: "Intern @ Deloitte" },
