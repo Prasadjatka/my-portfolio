@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 
 type Genre = 'sports' | 'business' | 'india' | 'international' | 'movies_tv';
@@ -236,6 +236,19 @@ export default function PrasadTodayPage() {
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'larger'>('normal');
   const [theme, setTheme] = useState<'vintage' | 'crisp' | 'evening'>('vintage');
   const [showPythonCode, setShowPythonCode] = useState(false);
+  const [currentDateStr, setCurrentDateStr] = useState<string>('');
+
+  useEffect(() => {
+    const now = new Date();
+    setCurrentDateStr(
+      now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    );
+  }, []);
 
   const toggleGenre = (genre: Genre) => {
     setSelectedGenres((prev) => {
@@ -514,7 +527,7 @@ if __name__ == "__main__":
             className="flex flex-wrap justify-between items-center text-xs font-sans font-semibold uppercase tracking-wider py-2 border-t-2 border-b-2 mt-3"
             style={{ borderColor: themeStyles.mastheadBorder }}
           >
-            <span>Friday, November 27, 2026</span>
+            <span suppressHydrationWarning>{currentDateStr || 'Today\'s Edition'}</span>
             <span>Price: ₹5.00 / Free Digital Access</span>
             <span>Edition: National &amp; Global Broadsheet</span>
             <span>Sensex: 84,210 (+420)</span>

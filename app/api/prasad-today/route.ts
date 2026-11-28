@@ -62,10 +62,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: true, count: filtered.length, genre: genreParam, articles: filtered });
   }
 
+  const todayFormatted = new Date().toISOString().split('T')[0];
+
   return NextResponse.json({
     success: true,
     edition: 'PrasadToday Broadsheet Gazette',
-    date: '2026-11-27',
+    date: todayFormatted,
     genres: ['sports', 'business', 'india', 'international', 'movies_tv'],
     articles: newsData,
   });
