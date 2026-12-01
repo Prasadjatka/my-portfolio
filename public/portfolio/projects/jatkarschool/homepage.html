@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jatkar School 🎓 | Learn, Play &amp; Grow Together!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- TOP STICKY NAVIGATION -->
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a href="#" class="nav-brand">
+        <span class="nav-logo">🎓</span>
+        <span>Jatkar School</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Section Navigation">
+        <a href="#videos" class="nav-pill" data-section="videos">🎬 Videos</a>
+        <a href="#cartoons" class="nav-pill" data-section="cartoons">🎨 Cartoons</a>
+        <a href="#games" class="nav-pill" data-section="games">🎮 Games</a>
+        <a href="#thoughts" class="nav-pill" data-section="thoughts">💭 Thoughts</a>
+        <a href="#forum" class="nav-pill" data-section="forum">💬 Forum</a>
+        <a href="#tests" class="nav-pill" data-section="tests">📝 Tests</a>
+      </nav>
+
+      <a href="/portfolio#projects" class="back-portfolio-btn">← Back to Portfolio</a>
+    </div>
+  </header>
+
+  <main class="container home-main">
+    <!-- HERO SECTION: HEADING, TAGLINE & 6 SECTION BUTTONS -->
+    <section class="hero" aria-label="Welcome to Jatkar School">
+      <div class="hero-card">
+        <div class="hero-badge">✨ Fun Learning Hub for Classes 1 to 8 ✨</div>
+        <h1>Jatkar School 🏫</h1>
+        <p class="hero-tagline">
+          Where Curious Minds Learn with Joy — Watch Videos, Enjoy Cartoons, Play Brainy Games &amp; Shine Bright! 🌟
+        </p>
+
+        <!-- 6 Quick Section Buttons -->
+        <div class="section-hub">
+          <button type="button" class="hub-btn hub-videos" data-section="videos">
+            <span class="hub-emoji">🎬</span>
+            <span>Videos</span>
+          </button>
+          <button type="button" class="hub-btn hub-cartoons" data-section="cartoons">
+            <span class="hub-emoji">🎨</span>
+            <span>Cartoons</span>
+          </button>
+          <button type="button" class="hub-btn hub-games" data-section="games">
+            <span class="hub-emoji">🎮</span>
+            <span>Games</span>
+          </button>
+          <button type="button" class="hub-btn hub-thoughts" data-section="thoughts">
+            <span class="hub-emoji">💭</span>
+            <span>Thoughts</span>
+          </button>
+          <button type="button" class="hub-btn hub-forum" data-section="forum">
+            <span class="hub-emoji">💬</span>
+            <span>Forum</span>
+          </button>
+          <button type="button" class="hub-btn hub-tests" data-section="tests">
+            <span class="hub-emoji">📝</span>
+            <span>Tests</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SECTION DIALOG MODAL -->
+  <div id="section-modal" class="section-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div id="modal-backdrop" class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-topbar">
+        <span id="modal-title" class="modal-title">Explore Section</span>
+        <button type="button" id="close-modal" class="modal-close-btn" aria-label="Close dialog">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <!-- 1. VIDEOS SECTION (Class 1 to Class 8 -> Subject Sub-sections with Example Links) -->
+        <section id="videos" class="modal-section-panel" hidden>
+          <div class="section-card videos-card">
+            <!-- Step 1: Grade Selection -->
+            <div id="videos-classes-view">
+              <div class="section-header">
+                <span class="section-pill">🎬 Video Classroom</span>
+                <h2>Pick Your Class &amp; Start Learning! 📚</h2>
+                <p>Choose your grade from Class 1 to Class 8 to explore subject-wise video lessons.</p>
+              </div>
+
+              <div class="classes-grid">
+                <button type="button" class="class-btn" data-grade="1">
+                  <span class="class-emoji">🐣</span>
+                  <span class="class-title">Class 1</span>
+                  <span class="class-sub">English &amp; Maths</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="2">
+                  <span class="class-emoji">🦋</span>
+                  <span class="class-title">Class 2</span>
+                  <span class="class-sub">English &amp; Maths</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="3">
+                  <span class="class-emoji">🌱</span>
+                  <span class="class-title">Class 3</span>
+                  <span class="class-sub">English &amp; Maths</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="4">
+                  <span class="class-emoji">🦊</span>
+                  <span class="class-title">Class 4</span>
+                  <span class="class-sub">English, Maths, EVS 1 &amp; 2</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="5">
+                  <span class="class-emoji">🌍</span>
+                  <span class="class-title">Class 5</span>
+                  <span class="class-sub">English, Maths, EVS 1 &amp; 2</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="6">
+                  <span class="class-emoji">🔬</span>
+                  <span class="class-title">Class 6</span>
+                  <span class="class-sub">5 Core Subjects</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="7">
+                  <span class="class-emoji">⚡</span>
+                  <span class="class-title">Class 7</span>
+                  <span class="class-sub">5 Core Subjects</span>
+                </button>
+                <button type="button" class="class-btn" data-grade="8">
+                  <span class="class-emoji">🚀</span>
+                  <span class="class-title">Class 8</span>
+                  <span class="class-sub">5 Core Subjects</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2: Subject Sub-section for Selected Grade -->
+            <div id="videos-subjects-view" hidden>
+              <div class="subview-topbar">
+                <button type="button" id="back-to-classes" class="back-classes-btn">← Back to All Classes</button>
+              </div>
+              <div class="section-header">
+                <span class="section-pill">🎬 Video Classroom</span>
+                <h2 id="selected-grade-title">Class 1 Subjects 📚</h2>
+                <p>Select a subject below to open video lessons.</p>
+              </div>
+              <div id="videos-subjects-grid" class="subjects-subgrid">
+                <!-- Populated dynamically by script.js -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. CARTOONS SECTION -->
+        <section id="cartoons" class="modal-section-panel" hidden>
+          <div class="section-card cartoons-card">
+            <div>
+              <span class="section-pill">🎨 Cartoon Theater</span>
+              <div class="fun-icon-big">📺✨</div>
+              <h2>Educational Cartoons</h2>
+              <p>Watch colorful animated stories that make Science, Maths, and Moral Values unforgettable!</p>
+              <div class="fun-tags">
+                <span class="fun-tag">🦕 Dino Science</span>
+                <span class="fun-tag">📖 Moral Tales</span>
+                <span class="fun-tag">🌈 Art &amp; Craft</span>
+              </div>
+            </div>
+            <div>
+              <a href="https://www.youtube.com/results?search_query=hindi+cartooons" target="_blank" rel="noopener noreferrer" class="cta-btn cta-pink">
+                <span>🍿 Watch Cartoons Now</span>
+                <span>→</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. GAMES SECTION -->
+        <section id="games" class="modal-section-panel" hidden>
+          <div class="section-card games-card">
+            <div>
+              <span class="section-pill">🎮 Brainy Arcade</span>
+              <div class="fun-icon-big">🕹️🏆</div>
+              <h2>Fun Learning Games</h2>
+              <p>Challenge your brain with exciting math races, spelling bees, and memory puzzles!</p>
+              <div class="fun-tags">
+                <span class="fun-tag">🧩 Puzzle Quest</span>
+                <span class="fun-tag">➕ Math Dash</span>
+                <span class="fun-tag">🔤 Word Wizard</span>
+              </div>
+            </div>
+            <div>
+              <a href="https://www.funbrain.com/games" target="_blank" rel="noopener noreferrer" class="cta-btn cta-green">
+                <span>🎯 Play Learning Games</span>
+                <span>→</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. THOUGHTS SECTION (Slideshow of PNG Images + Educational Quotes) -->
+        <section id="thoughts" class="modal-section-panel" hidden>
+          <div class="section-card thoughts-card">
+            <div class="section-header">
+              <span class="section-pill">💭 Inspiration Corner</span>
+              <h2>Great Minds &amp; Wise Thoughts 🌟</h2>
+              <p>Meet legendary scientists, teachers, and thinkers who changed the world with curiosity and learning.</p>
+            </div>
+
+            <div class="slideshow-box">
+              <div class="slide-stage">
+                <div class="slide-img-wrap">
+                  <img id="thought-image" src="images/newton.png" alt="Sir Isaac Newton illustration portrait" />
+                </div>
+
+                <div class="quote-box">
+                  <p id="thought-quote" class="quote-text">
+                    “If I have seen further, it is by standing on the shoulders of giants.”
+                  </p>
+                  <div id="thought-author" class="quote-author">— Sir Isaac Newton</div>
+                  <div id="thought-role" class="quote-role">Mathematician, Physicist &amp; Astronomer</div>
+                </div>
+              </div>
+
+              <div class="slide-controls">
+                <button type="button" id="prev-slide" class="slide-nav-btn">⬅️ Previous</button>
+                <div id="slide-dots" class="slide-dots" aria-label="Slide indicators"></div>
+                <button type="button" id="next-slide" class="slide-nav-btn">Next ➡️</button>
+                <button type="button" id="toggle-autoplay" class="slide-nav-btn">⏸️ Pause</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. FORUM SECTION (Heading + Sample Top Text, Mid Large Posts, Bottom Textarea & Send) -->
+        <section id="forum" class="modal-section-panel" hidden>
+          <div class="section-card forum-card">
+            <div class="section-header">
+              <span class="section-pill">💬 Student &amp; Teacher Hub</span>
+              <h2>Jatkar School Community Forum 🤝</h2>
+              <p>Share your ideas, ask homework doubts, and cheer on your classmates!</p>
+            </div>
+
+            <!-- Top Sample Text -->
+            <div class="forum-top-banner">
+              <span>📢</span>
+              <span>Welcome to our friendly classroom wall! Be kind, stay curious, and help each other learn every day. 🌈</span>
+            </div>
+
+            <!-- Mid Large Section: Sample Forum Posts -->
+            <div id="forum-feed" class="forum-feed" aria-live="polite">
+              <!-- Populated dynamically by script.js -->
+            </div>
+
+            <!-- Bottom: Textarea & Send Button -->
+            <form id="forum-form" class="forum-composer">
+              <div class="composer-row">
+                <input type="text" id="forum-name" class="composer-input" placeholder="Your Name &amp; Class (e.g. Aarav • Class 4)" maxlength="40" />
+                <input type="text" id="forum-topic" class="composer-input" placeholder="Topic (e.g. Science, Math, Joke)" maxlength="24" />
+              </div>
+              <textarea id="forum-message" class="forum-textarea" placeholder="Write your question, thought, or cool fact here... ✍️"></textarea>
+              <div class="composer-footer">
+                <span class="composer-hint">💡 Tip: Press Send to add your message right to the board!</span>
+                <button type="submit" class="send-btn">Send Message 🚀</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 6. TESTS SECTION (Subject Buttons with Blank Links) -->
+        <section id="tests" class="modal-section-panel" hidden>
+          <div class="section-card tests-card">
+            <div class="section-header">
+              <span class="section-pill">📝 Quiz &amp; Practice Zone</span>
+              <h2>Subject-Wise Practice Tests 🏆</h2>
+              <p>Pick any subject below to test your skills and earn gold stars!</p>
+            </div>
+
+            <div class="subjects-grid">
+              <a href="https://www.eductify.com/en/math-tests" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="Mathematics">
+                <span class="subject-icon">➗</span>
+                <span class="subject-name">Mathematics</span>
+                <span class="subject-meta">Numbers &amp; Logic</span>
+              </a>
+              <a href="https://geniusolympiads.org/free-mock-test/" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="Science">
+                <span class="subject-icon">🔬</span>
+                <span class="subject-name">Science</span>
+                <span class="subject-meta">Experiments &amp; Nature</span>
+              </a>
+              <a href="https://www.eductify.com/en/spelling-and-grammar" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="English">
+                <span class="subject-icon">📖</span>
+                <span class="subject-name">English</span>
+                <span class="subject-meta">Grammar &amp; Reading</span>
+              </a>
+              <a href="https://toppersexam.com/subjects-and-topics/social-studies-mock-test" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="Social Studies">
+                <span class="subject-icon">🌍</span>
+                <span class="subject-name">Social Studies</span>
+                <span class="subject-meta">History &amp; Geography</span>
+              </a>
+              <a href="https://geniusolympiads.org/free-mock-test/" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="Computer &amp; Coding">
+                <span class="subject-icon">💻</span>
+                <span class="subject-name">Computer &amp; Coding</span>
+                <span class="subject-meta">Tech &amp; Algorithms</span>
+              </a>
+              <a href="https://toppersexam.com/CURRENT-AFFAIRS-FREE.html" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="General Knowledge">
+                <span class="subject-icon">🧠</span>
+                <span class="subject-name">General Knowledge</span>
+                <span class="subject-meta">World &amp; Trivia</span>
+              </a>
+              <a href="https://geniusolympiads.org/free-mock-test/" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="Languages">
+                <span class="subject-icon">✍️</span>
+                <span class="subject-name">Hindi &amp; Marathi</span>
+                <span class="subject-meta">Vocabulary &amp; Writing</span>
+              </a>
+              <a href="https://geniusolympiads.org/free-mock-test/" target="_blank" rel="noopener noreferrer" class="subject-btn" data-subject="Art &amp; Creativity">
+                <span class="subject-icon">🎨</span>
+                <span class="subject-name">Art &amp; Creativity</span>
+                <span class="subject-meta">Colors &amp; Design</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <h3>🎓 Jatkar School</h3>
+          <p>Making learning joyful, colorful, and accessible for every child.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#videos" data-section="videos">Videos</a>
+          <a href="#cartoons" data-section="cartoons">Cartoons</a>
+          <a href="#games" data-section="games">Games</a>
+          <a href="#thoughts" data-section="thoughts">Thoughts</a>
+          <a href="#forum" data-section="forum">Forum</a>
+          <a href="#tests" data-section="tests">Tests</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        © 2026 Jatkar School • Built with ❤️ by Prasad Jatkar • Empowering Students, Teachers &amp; Parents
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

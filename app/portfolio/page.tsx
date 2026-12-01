@@ -835,22 +835,6 @@ export default function Portfolio() {
             <p>Selected work and featured case studies.</p>
           </div>
           <div className="projects-grid">
-            {/* Project 0 - PrasadToday Newspaper */}
-            <div className="project-card glass">
-              <div className="project-image">
-                <span className="proj-emoji">📰</span>
-                <span className="label">PrasadToday</span>
-              </div>
-              <div className="project-content">
-                <h3>PrasadToday - Daily Newspaper</h3>
-                <p><strong>Python, Next.js, Broadsheet Layout, REST API</strong></p>
-                <p>Personalized newspaper engine. Users select preferred genres (Sports, Business, India, Internationals, Movies &amp; TV) to dynamically render an authentic broadsheet newspaper.</p>
-                <br />
-                <div style={{ textAlign: 'center', display: 'flex', gap: '10px', justifyContent: 'center' }}>
-                  <a href="/portfolio/projects/prasad-today" className="btn-links">Go To Live Website</a>
-                </div>
-              </div>
-            </div>
 
             {/* Project 1 */}
             <div className="project-card glass">
@@ -907,15 +891,15 @@ export default function Portfolio() {
             <div className="project-card glass">
               <div className="project-image">
                 <span className="proj-emoji">🎓</span>
-                <span className="label">Education</span>
+                <span className="label">Jatkar School</span>
               </div>
               <div className="project-content">
-                <h3>Educational Website</h3>
-                <p><strong>PHP, HTML, JavaScript, CSS, MySQL</strong></p>
-                <p>In pandemic, this website served students, teachers and parents. Helped children to understand the concepts.</p>
+                <h3>Jatkar School - Educational Website</h3>
+                <p><strong>HTML, CSS, JavaScript</strong></p>
+                <p>Kid-centric learning portal featuring Class 1–8 video lessons, cartoons, brainy games, inspirational thoughts slideshow, community forum &amp; subject tests.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/portfolio/projects/jatkarschool/homepage.html" className="btn-links">Go To Live Website</a>
+                  <a href="/portfolio/projects/jatkarschool/homepage.html" className="btn-links">Go To Live Website</a>
                 </div>
               </div>
             </div>
@@ -962,8 +946,26 @@ export default function Portfolio() {
                 <p>MIT Professors requested me for managing timetable and schedule. Developed this site with strong logic and practically implemented this site for MIT Staff.</p>
               </div>
             </div>
+			
+			
+            {/* Project 8 - PrasadToday Newspaper */}
+            <div className="project-card glass">
+              <div className="project-image">
+                <span className="proj-emoji">📰</span>
+                <span className="label">PrasadToday</span>
+              </div>
+              <div className="project-content">
+                <h3>PrasadToday - Daily Newspaper</h3>
+                <p><strong>Python, Next.js, Broadsheet Layout, REST API</strong></p>
+                <p>Personalized newspaper engine. Users select preferred genres (Sports, Business, India, Internationals, Movies &amp; TV) to dynamically render an authentic broadsheet newspaper.</p>
+                <br />
+                <div style={{ textAlign: 'center', display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <a href="/portfolio/projects/prasad-today" className="btn-links">Go To Live Website</a>
+                </div>
+              </div>
+            </div>
 
-            {/* Project 8 */}
+            {/* Project 9 */}
             <div className="project-card glass">
               <div className="project-image">
                 <span className="proj-emoji">✅</span>
@@ -980,7 +982,7 @@ export default function Portfolio() {
               </div>
             </div>
 
-            {/* Project 9 */}
+            {/* Project 10 */}
             <div className="project-card glass">
               <div className="project-image">
                 <span className="proj-emoji">⚛️</span>
@@ -997,7 +999,7 @@ export default function Portfolio() {
               </div>
             </div>
 
-            {/* Project 10 */}
+            {/* Project 11 */}
             <div className="project-card glass">
               <div className="project-image">
                 <span className="proj-emoji">🎮</span>
