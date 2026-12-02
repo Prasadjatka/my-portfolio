@@ -1,0 +1,111 @@
+/* =========================
+   SOCIAL-MVP THEME VARIABLES
+   ========================= */
+
+:root {
+  /* Default (light fallback) */
+  --bg: #ffffff;
+  --card: #f8fafc;
+  --text: #020617;
+  --border: #e2e8f0;
+
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-soft: #dbeafe;
+}
+
+/* =========================
+   DARK THEME
+   ========================= */
+
+html[data-theme="dark"] {
+  --bg: #020617;
+  --card: #0f172a;
+  --text: #ffffff;
+  --border: #1e293b;
+}
+
+/* =========================
+   LIGHT THEME
+   ========================= */
+
+html[data-theme="light"] {
+  --bg: #ffffff;
+  --card: #f8fafc;
+  --text: #020617;
+  --border: #e2e8f0;
+}
+
+.social-mvp-root {
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.force-center {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 100vh !important;
+  width: 100vw !important;
+}
+
+.force-white-text {
+  color: #ffffff !important;
+}
+
+.force-card {
+  background-color: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 2rem !important;
+  padding: 2.5rem;
+  width: 100% !important;
+  max-width: 440px !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+}
+
+.force-input {
+  background-color: var(--bg);
+  border: 1px solid #334155 !important;
+  color: white !important;
+  border-radius: 0.75rem !important;
+  padding: 0.75rem 1rem;
+  width: 100% !important;
+}
+
+.force-button {
+  background-color: var(--accent);
+  color: white !important;
+  border: none !important;
+  border-radius: 1rem !important;
+  padding: 1rem !important;
+  width: 100% !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}

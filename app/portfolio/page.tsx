@@ -848,7 +848,7 @@ export default function Portfolio() {
                 <p>Full-stack application with authentication with Secure Chats<br />and Free Voice &amp; Video Calls.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/" className="btn-links">Check Live Website</a>
+                  <a href="/portfolio/projects/social-mvp" className="btn-links">Check Live Website</a>
                 </div>
               </div>
             </div>
