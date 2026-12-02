@@ -419,7 +419,7 @@ export default function SoulMatch() {
 
           <div className="testimonials">
             <div className="testimonial">
-              <img src="https://creator.nightcafe.studio/jobs/ei8PSmFLFUYLBFoC7gB9/ei8PSmFLFUYLBFoC7gB9--0--98for.jpg" alt="Aman and Sneha" /> //https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6Bb-3tPY7UrFwRp8bd0A_P9dxKjNlURrPRg&s
+              <img src="https://auraprompt.in/wp-content/uploads/al_opt_content/IMAGE/auraprompt.in/wp-content/uploads/2026/07/Indian-Couple-AI-Photo-Editing-Prompt-for-ChatGPT-2-480.webp.bv.webp" alt="Aman and Sneha" />
               <h3>Aman & Sneha</h3>
               <p>
                 We found each other through SoulMatch and got married within a year. Thank you for bringing us together.
