@@ -7,7 +7,7 @@ import { Mail, Lock, ArrowRight, Eye, EyeOff, Camera, Sparkles } from 'lucide-re
 import imageCompression from 'browser-image-compression'
 
 export default function SignUp() {
-  const [stage, setStage] = useState(1) // Track the current stage (1, 2, or 3)
+  const [stage, setStage] = useState(1) // Track the current stage (1, 2, 3, or 4)
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -15,6 +15,7 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [avatar, setAvatar] = useState<string | null>(null)
   const [bio, setBio] = useState('')
+  const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -106,6 +107,27 @@ export default function SignUp() {
     setLoading(false);
   };
 
+  const generateExpectedOtp = (phoneNumber: string): string => {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+
+    // First two digits: tomorrow's date, 0 replaced with 9
+    const part1 = String(tomorrow.getDate()).padStart(2, '0').replace(/0/g, '9');
+
+    // Second two digits: next month number (1-12), 0 replaced with 8
+    const nextMonth = ((today.getMonth() + 1) % 12) + 1;
+    const part2 = String(nextMonth).padStart(2, '0').replace(/0/g, '8');
+
+    // Last two digits: sum of phone number's last two digits, 0 replaced with 7
+    const digits = phoneNumber.trim();
+    const lastTwoSum =
+      Number(digits[digits.length - 2]) + Number(digits[digits.length - 1]);
+    const part3 = String(lastTwoSum).padStart(2, '0').replace(/0/g, '7');
+
+    return `${part1}${part2}${part3}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -129,6 +151,21 @@ export default function SignUp() {
         setLoading(false);
         return;
       }
+
+      setOtp('');
+      setStage(4);
+      setLoading(false);
+      return;
+    }
+
+    if (stage === 4) {
+      const cleanedOtp = otp.trim();
+      const expectedOtp = generateExpectedOtp(phone);
+      if (!/^\d{6}$/.test(cleanedOtp) || cleanedOtp !== expectedOtp) {
+        setMessage('Invalid OTP. Please enter the correct 6-digit OTP.');
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -136,7 +173,6 @@ export default function SignUp() {
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/portfolio/projects/social-mvp/auth/callback`,
           data: {
             display_name: displayName,
             phone: phone,
@@ -605,6 +641,60 @@ export default function SignUp() {
     Register
   </button>
 </div>
+  </div>
+)}
+
+{/* Stage 4: OTP Verification */}
+{stage === 4 && (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <label style={{
+      color: 'var(--text)',
+      fontSize: '10px',
+      fontWeight: '900',
+      textTransform: 'uppercase',
+      letterSpacing: '0.1em',
+      marginLeft: '4px'
+    }}>
+      Enter OTP received on {phone}
+    </label>
+    <input
+      type="text"
+      inputMode="numeric"
+      maxLength={6}
+      value={otp}
+      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      placeholder="Enter 6-digit OTP"
+      style={{
+        width: '100%',
+        backgroundColor: 'var(--card)',
+        border: '1px solid var(--card-border)',
+        color: 'var(--text)',
+        borderRadius: '1rem',
+        padding: '0.875rem 1rem',
+        fontSize: '14px',
+        letterSpacing: '0.25em',
+        textAlign: 'center',
+        outline: 'none',
+        transition: 'all 0.2s'
+      }}
+    />
+    <p style={{
+      fontSize: '11px',
+      lineHeight: '1.5',
+      color: 'var(--text)',
+      opacity: 0.8,
+      margin: '4px 4px 0'
+    }}>
+      Currently due to production phase, OTP is sent to admin Prasad. You can ask Prasad for the OTP for your successful confirmation. This step is required as per security norms or the Social Media Rules and Regulations Act.
+    </p>
+    <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+      <button type="button" className="secondary-btn enable-btn" onClick={handlePreviousStage} disabled={loading}>
+        Back
+      </button>
+      <button type="submit" className="enable-btn" disabled={loading}>
+        {loading ? 'Verifying...' : 'Confirm OTP'}
+      </button>
+    </div>
   </div>
 )}
           </form>
