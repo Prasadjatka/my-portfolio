@@ -242,7 +242,7 @@ export default function SignUp() {
   };
 
   const isValidEmail = (email: string) =>
-  /^[^\s@]+@(gmail\.com|yahoo\.com)$/.test(email)
+  /^[^\s@]+@(gmail\.com|yahoo\.com|grr\.la)$/.test(email)
 
   return (
   <>
