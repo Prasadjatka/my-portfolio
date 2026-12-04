@@ -52,7 +52,7 @@ function generateQuestion(): Question {
 }
 
 export default function SquaresCubesGame() {
-  const [question, setQuestion] = useState<Question>(generateQuestion());
+  const [question, setQuestion] = useState<Question | null>(null);
   const [score, setScore] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
@@ -60,6 +60,11 @@ export default function SquaresCubesGame() {
   const [time, setTime] = useState(10);
 
   useEffect(() => {
+    setQuestion(generateQuestion());
+  }, []);
+
+  useEffect(() => {
+    if (!question) return;
     const timer = setInterval(() => {
       setTime((prev) => {
         if (prev === 1) {
@@ -90,12 +95,14 @@ export default function SquaresCubesGame() {
   };
 
   const chooseAnswer = (option: number) => {
-    if (selected !== null) return;
+    if (selected !== null || !question) return;
 
     setSelected(option);
 
     nextQuestion(option === question.answer);
   };
+
+  if (!question) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-700 via-purple-700 to-pink-600 flex items-center justify-center p-6">
