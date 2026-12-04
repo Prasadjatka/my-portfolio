@@ -1015,8 +1015,23 @@ export default function SoulMatch() {
                           onChange={(e) => setAgreeTerms(e.target.checked)}
                         />
                         <span>
-                          I agree to the <a href="#contact" onClick={(e) => e.preventDefault()}>Terms &amp; Conditions</a> and{' '}
-                          <a href="#contact" onClick={(e) => e.preventDefault()}>Privacy Policy</a>.
+                          I agree to the{' '}
+                          <a
+                            href="/portfolio/projects/matrimony/terms"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Terms &amp; Conditions
+                          </a>{' '}
+                          and{' '}
+                          <a
+                            href="/portfolio/projects/matrimony/privacy"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Privacy Policy
+                          </a>
+                          .
                         </span>
                       </label>
 

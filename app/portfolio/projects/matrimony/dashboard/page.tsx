@@ -597,16 +597,15 @@ export default function SoulMatchDashboard() {
         .smd-header {
           background: #fff;
           border-bottom: 1px solid #f5dbe3;
-          position: sticky;
-          top: 0;
-          z-index: 50;
+          position: relative;
+          z-index: 10;
         }
         .smd-nav {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 16px;
-          padding: 14px 0;
+          padding: 16px 0;
           flex-wrap: wrap;
         }
         .smd-logo {
