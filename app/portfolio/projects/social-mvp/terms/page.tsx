@@ -84,16 +84,23 @@ export default function TermsPage() {
           To the maximum extent permitted by applicable law in India, the application shall not be liable for any indirect, incidental, special, consequential or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses.
         </p>
       </section>
+	  
+	  <section style={{ marginBottom: '2rem' }}>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>6. Not Yet Published</h2>
+        <p>By registering You Agree that , i also know that this app is still in Development Phase so bugs may be seen, which is acceptible by me.<br />
+		Once this app becomes Production Ready then only i will treat it as a normal app.
+        </p>
+      </section>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>6. Governing Law & Jurisdiction</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>7. Governing Law & Jurisdiction</h2>
         <p>
           These Terms shall be governed by and construed in accordance with the laws of <strong>India</strong>. Any disputes relating to these Terms shall be subject to the exclusive jurisdiction of the courts located in Mumbai, Maharashtra, India.
         </p>
       </section>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>7. Reporting Violations</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>8. Reporting Violations</h2>
         <p>
           To report any violations of these Terms or the IT Rules, 2021, please contact our Grievance Officer at <strong>support@socialmvp.in</strong>.
         </p>

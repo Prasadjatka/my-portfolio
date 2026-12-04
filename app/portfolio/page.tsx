@@ -882,7 +882,7 @@ export default function Portfolio() {
                 <p>Smart &amp; Rich In UI/UX and Elite Designed Website For A Jewellery Shop animations powered by GEM Effects.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/portfolio/projects/jewelary" className="btn-links">Go To Live Website</a>
+                  <a href="https://prasad-software.vercel.app/portfolio/projects/jewelary" className="btn-links">Go To Live Website</a>
                 </div>
               </div>
             </div>
@@ -916,7 +916,7 @@ export default function Portfolio() {
                 <p>Summer Special Mango Sellers' Website For Aamrai Farmer.<br />Simple and Easy UI UX Design</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/portfolio/projects/mangoAura" className="btn-links">Go To Live Website</a>
+                  <a href="https://prasad-software.vercel.app/portfolio/projects/mangoAura" className="btn-links">Go To Live Website</a>
                 </div>
               </div>
             </div>
@@ -977,7 +977,7 @@ export default function Portfolio() {
                 <p>Task tracking app with progress completion status.<br />Designed Tasks creation with completion and deletion options.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/portfolio/projects/tasks" className="btn-links">Go To Live Website</a>
+                  <a href="https://prasad-software.vercel.app/portfolio/projects/tasks" className="btn-links">Go To Live Website</a>
                 </div>
               </div>
             </div>
@@ -994,7 +994,7 @@ export default function Portfolio() {
                 <p>Arcade Game<br />Designed to Improve Maths Calculations<br />Simulteneously It Improves Academic Efficiency.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/portfolio/projects/game/quantumSync" className="btn-links">Play the Game</a>
+                  <a href="https://prasad-software.vercel.app/portfolio/projects/game/quantumSync" className="btn-links">Play the Game</a>
                 </div>
               </div>
             </div>
@@ -1011,7 +1011,7 @@ export default function Portfolio() {
                 <p>Arcade Game<br />Designed to Improve Maths Calculations<br />Simulteneously It Improves Academic Efficiency.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
-                  <a href="https://social-mvp-mfoo.vercel.app/portfolio/projects/game/sqube" className="btn-links">Play the Game</a>
+                  <a href="https://prasad-software.vercel.app/portfolio/projects/game/sqube" className="btn-links">Play the Game</a>
                 </div>
               </div>
             </div>
