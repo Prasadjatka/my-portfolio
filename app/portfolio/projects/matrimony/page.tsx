@@ -1,11 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 
 export default function SoulMatch() {
+  const router = useRouter();
+
+  // Auth session state
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
   // Registration dialog state
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -15,11 +22,14 @@ export default function SoulMatch() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoName, setPhotoName] = useState('');
   const [biodata, setBiodata] = useState('');
   const [isPublicProfile, setIsPublicProfile] = useState(true);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [otp, setOtp] = useState('');
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   // Login dialog state
@@ -27,6 +37,7 @@ export default function SoulMatch() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginMessage, setLoginMessage] = useState('');
   const [loginError, setLoginError] = useState('');
 
@@ -72,6 +83,16 @@ export default function SoulMatch() {
   }, []);
 
   useEffect(() => {
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setIsLoggedIn(!!session);
+    };
+    checkSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsLoggedIn(!!session);
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsRegisterOpen(false);
@@ -79,7 +100,10 @@ export default function SoulMatch() {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   const resetRegistrationForm = () => {
@@ -93,11 +117,14 @@ export default function SoulMatch() {
     setShowPassword(false);
     setShowConfirmPassword(false);
     setPhotoPreview(null);
+    setPhotoFile(null);
     setPhotoName('');
     setBiodata('');
     setIsPublicProfile(true);
     setAgreeTerms(false);
+    setOtp('');
     setFormError('');
+    setIsSubmitting(false);
     setIsSubmitted(false);
   };
 
@@ -172,6 +199,28 @@ export default function SoulMatch() {
     setFormError('');
     if (step === 2) setStep(1);
     if (step === 3) setStep(2);
+    if (step === 4) setStep(3);
+  };
+
+  const generateExpectedOtp = (phoneNumber: string): string => {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+
+    // First two digits: tomorrow's date, 0 replaced with 9
+    const part1 = String(tomorrow.getDate()).padStart(2, '0').replace(/0/g, '9');
+
+    // Second two digits: next month number (1-12), 0 replaced with 8
+    const nextMonth = ((today.getMonth() + 1) % 12) + 1;
+    const part2 = String(nextMonth).padStart(2, '0').replace(/0/g, '8');
+
+    // Last two digits: sum of phone number's last two digits, 0 replaced with 7
+    const digits = phoneNumber.replace(/\D/g, '');
+    const lastTwoSum =
+      Number(digits[digits.length - 2] || 0) + Number(digits[digits.length - 1] || 0);
+    const part3 = String(lastTwoSum).padStart(2, '0').replace(/0/g, '7');
+
+    return `${part1}${part2}${part3}`;
   };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -185,6 +234,7 @@ export default function SoulMatch() {
     }
 
     setFormError('');
+    setPhotoFile(file);
     setPhotoName(file.name);
     const reader = new FileReader();
     reader.onload = () => {
@@ -195,26 +245,135 @@ export default function SoulMatch() {
     reader.readAsDataURL(file);
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!photoPreview) {
-      setFormError('Please upload a profile photo.');
-      return;
-    }
-    if (!biodata.trim()) {
-      setFormError('Please enter a short biodata about yourself.');
-      return;
-    }
-    if (!agreeTerms) {
-      setFormError('You must agree to the Terms & Conditions and Privacy Policy.');
-      return;
-    }
+  const uploadMatrimonyPhoto = async (userId: string): Promise<string> => {
+    if (!photoFile) return '';
+    try {
+      const ext = photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const filePath = `${userId}/matrimony_avatar_${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from('post-images')
+        .upload(filePath, photoFile, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: photoFile.type || 'image/jpeg',
+        });
 
-    setFormError('');
-    setIsSubmitted(true);
+      if (uploadError) {
+        console.warn('[SoulMatch] Avatar upload skipped:', uploadError.message);
+        return '';
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('post-images')
+        .getPublicUrl(filePath);
+      return publicUrl;
+    } catch (err) {
+      console.warn('[SoulMatch] Avatar upload error:', err);
+      return '';
+    }
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+
+    if (step === 3) {
+      if (!photoPreview) {
+        setFormError('Please upload a profile photo.');
+        return;
+      }
+      if (!biodata.trim()) {
+        setFormError('Please enter a short biodata about yourself.');
+        return;
+      }
+      if (!agreeTerms) {
+        setFormError('You must agree to the Terms & Conditions and Privacy Policy.');
+        return;
+      }
+
+      setOtp('');
+      setStep(4);
+      return;
+    }
+
+    if (step !== 4) return;
+
+    const cleanedOtp = otp.trim();
+    const expectedOtp = generateExpectedOtp(contactNo);
+    if (!/^\d{6}$/.test(cleanedOtp) || cleanedOtp !== expectedOtp) {
+      setFormError('Invalid OTP. Please enter the correct 6-digit OTP.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const cleanedEmail = email.trim().toLowerCase();
+      const cleanedPhone = contactNo.replace(/[\s-]/g, '');
+
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: cleanedEmail,
+        password,
+        options: {
+          data: {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            full_name: `${firstName.trim()} ${lastName.trim()}`,
+            contact_no: cleanedPhone,
+          },
+        },
+      });
+
+      if (authError) {
+        setFormError('Error creating account: ' + authError.message);
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (!authData.user) {
+        setFormError('User registration failed. Please try again.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (!authData.session) {
+        setFormError('Account created! Please check your email to confirm your account, then sign in.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const photoUrl = await uploadMatrimonyPhoto(authData.user.id);
+
+      const { error: profileError } = await supabase
+        .from('matrimony_profiles')
+        .upsert([
+          {
+            id: authData.user.id,
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            email: cleanedEmail,
+            contact_no: cleanedPhone,
+            photo_url: photoUrl,
+            biodata: biodata.trim(),
+            is_public: isPublicProfile,
+          },
+        ]);
+
+      if (profileError) {
+        setFormError('Error saving matrimonial profile: ' + profileError.message);
+        setIsSubmitting(false);
+        return;
+      }
+
+      setIsSubmitted(true);
+      setIsLoggedIn(true);
+    } catch {
+      setFormError('An unexpected error occurred. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail.trim())) {
       setLoginError('Please enter a valid email address.');
@@ -224,8 +383,36 @@ export default function SoulMatch() {
       setLoginError('Please enter your password (at least 6 characters).');
       return;
     }
+
     setLoginError('');
-    setLoginMessage('Login successful! Welcome back to SoulMatch.');
+    setIsLoggingIn(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginEmail.trim().toLowerCase(),
+        password: loginPassword,
+      });
+
+      if (error) {
+        setLoginError(error.message);
+        setIsLoggingIn(false);
+        return;
+      }
+
+      if (data.session) {
+        setIsLoggedIn(true);
+        setIsLoginOpen(false);
+        router.push('/portfolio/projects/matrimony/dashboard');
+      }
+    } catch {
+      setLoginError('An unexpected error occurred while logging in.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setIsLoggedIn(false);
   };
 
   return (
@@ -246,12 +433,29 @@ export default function SoulMatch() {
           </div>
 
           <div className="nav-actions">
-            <button type="button" className="nav-btn-outline" onClick={openLoginModal}>
-              Login
-            </button>
-            <button type="button" className="nav-btn" onClick={openRegisterModal}>
-              Register Free
-            </button>
+            {isLoggedIn ? (
+              <>
+                <button
+                  type="button"
+                  className="nav-btn"
+                  onClick={() => router.push('/portfolio/projects/matrimony/dashboard')}
+                >
+                  Dashboard
+                </button>
+                <button type="button" className="nav-btn-outline" onClick={handleLogout}>
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="nav-btn-outline" onClick={openLoginModal}>
+                  Login
+                </button>
+                <button type="button" className="nav-btn" onClick={openRegisterModal}>
+                  Register Free
+                </button>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -567,7 +771,7 @@ export default function SoulMatch() {
 
             {!isSubmitted ? (
               <>
-                {/* 3-Step Progress Indicator */}
+                {/* 4-Step Progress Indicator */}
                 <div className="sm-stepper">
                   <div className={`sm-step-item ${step >= 1 ? 'active' : ''} ${step > 1 ? 'completed' : ''}`}>
                     <div className="sm-step-circle">
@@ -583,9 +787,16 @@ export default function SoulMatch() {
                     <span>Security</span>
                   </div>
                   <div className={`sm-step-line ${step > 2 ? 'active' : ''}`} />
-                  <div className={`sm-step-item ${step === 3 ? 'active' : ''}`}>
-                    <div className="sm-step-circle">3</div>
+                  <div className={`sm-step-item ${step >= 3 ? 'active' : ''} ${step > 3 ? 'completed' : ''}`}>
+                    <div className="sm-step-circle">
+                      {step > 3 ? <i className="fa-solid fa-check"></i> : '3'}
+                    </div>
                     <span>Profile</span>
+                  </div>
+                  <div className={`sm-step-line ${step > 3 ? 'active' : ''}`} />
+                  <div className={`sm-step-item ${step === 4 ? 'active' : ''}`}>
+                    <div className="sm-step-circle">4</div>
+                    <span>Verify OTP</span>
                   </div>
                 </div>
 
@@ -814,7 +1025,45 @@ export default function SoulMatch() {
                           <i className="fa-solid fa-arrow-left"></i> Back
                         </button>
                         <button type="submit" className="sm-btn-primary">
-                          Complete Registration <i className="fa-solid fa-heart"></i>
+                          Continue to Verify <i className="fa-solid fa-arrow-right"></i>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 4: Fake OTP Verification */}
+                  {step === 4 && (
+                    <div className="sm-step-content">
+                      <div className="sm-field">
+                        <label htmlFor="sm-otp">6-Digit Verification OTP</label>
+                        <div className="sm-input-wrap">
+                          <i className="fa-solid fa-shield-halved"></i>
+                          <input
+                            id="sm-otp"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="Enter 6-digit OTP"
+                          />
+                        </div>
+                        <small style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
+                          Enter the 6-digit verification code sent for {contactNo}.
+                        </small>
+                      </div>
+
+                      <div className="sm-btn-row">
+                        <button
+                          type="button"
+                          className="sm-btn-secondary"
+                          onClick={handlePreviousStep}
+                          disabled={isSubmitting}
+                        >
+                          <i className="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button type="submit" className="sm-btn-primary" disabled={isSubmitting}>
+                          {isSubmitting ? 'Creating Profile...' : 'Verify & Complete'} <i className="fa-solid fa-heart"></i>
                         </button>
                       </div>
                     </div>
@@ -822,21 +1071,24 @@ export default function SoulMatch() {
                 </form>
               </>
             ) : (
-              /* Fake Success Message */
+              /* Registration Success Message */
               <div className="sm-success-box">
                 <div className="sm-success-icon">
                   <i className="fa-solid fa-circle-check"></i>
                 </div>
                 <h3>Registration Successful!</h3>
                 <p>
-                  Welcome to SoulMatch{firstName ? `, ${firstName}` : ''}! Your {isPublicProfile ? 'public' : 'private'} profile has been created.
+                  Welcome to SoulMatch{firstName ? `, ${firstName}` : ''}! Your {isPublicProfile ? 'public' : 'private'} matrimonial profile has been created.
                 </p>
                 <button
                   type="button"
                   className="sm-btn-primary"
-                  onClick={() => setIsRegisterOpen(false)}
+                  onClick={() => {
+                    setIsRegisterOpen(false);
+                    router.push('/portfolio/projects/matrimony/dashboard');
+                  }}
                 >
-                  Done
+                  Go to Dashboard <i className="fa-solid fa-arrow-right"></i>
                 </button>
               </div>
             )}
@@ -931,8 +1183,8 @@ export default function SoulMatch() {
                   </div>
                 </div>
 
-                <button type="submit" className="sm-btn-primary">
-                  Login <i className="fa-solid fa-right-to-bracket"></i>
+                <button type="submit" className="sm-btn-primary" disabled={isLoggingIn}>
+                  {isLoggingIn ? 'Logging in...' : 'Login'} <i className="fa-solid fa-right-to-bracket"></i>
                 </button>
 
                 <p className="sm-switch-auth">
