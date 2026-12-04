@@ -4,6 +4,7 @@
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ============================================================================
 -- 1. TABLES
@@ -309,6 +310,33 @@ BEGIN
   RETURN v_conv_id;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.reset_password_by_identity(
+  p_user_id UUID,
+  p_phone TEXT,
+  p_new_password TEXT
+)
+RETURNS VOID AS $$
+BEGIN
+  IF length(p_new_password) < 6 OR length(p_new_password) > 29 THEN
+    RAISE EXCEPTION 'Password must be between 6 and 29 characters';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = p_user_id AND phone = p_phone
+  ) THEN
+    RAISE EXCEPTION 'Account verification failed';
+  END IF;
+
+  UPDATE auth.users
+  SET encrypted_password = crypt(p_new_password, gen_salt('bf')),
+      updated_at = NOW()
+  WHERE id = p_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth, extensions;
+
+GRANT EXECUTE ON FUNCTION public.reset_password_by_identity(UUID, TEXT, TEXT) TO anon, authenticated;
 
 -- ============================================================================
 -- 4. STORAGE BUCKETS & POLICIES

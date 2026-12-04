@@ -34,7 +34,10 @@ export default function DashboardPage() {
   const [recipientEmail, setRecipientEmail] = useState('')
   const [isCreatingGroup, setIsCreatingGroup] = useState(false)
   const [groupName, setGroupName] = useState('')
-  const [groupParticipants, setGroupParticipants] = useState<string[]>([])
+  const [groupParticipants, setGroupParticipants] = useState<{ id: string; username: string; display_name?: string }[]>([])
+  const [groupParticipantInput, setGroupParticipantInput] = useState('')
+  const [groupModalError, setGroupModalError] = useState('')
+  const [isAddingParticipant, setIsAddingParticipant] = useState(false)
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([])
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -457,20 +460,85 @@ const handleAvatarClick = (isGroup: boolean) => {
     router.push('/portfolio/projects/social-mvp')
   }
 
+  const resolveAndAddParticipant = async (
+    rawUsername: string,
+    currentList = groupParticipants
+  ): Promise<{ id: string; username: string; display_name?: string }[] | null> => {
+    const cleaned = rawUsername.trim().replace(/^@/, '');
+    if (!cleaned) return currentList;
+
+    if (!user) {
+      setGroupModalError('User not authenticated');
+      return null;
+    }
+
+    setIsAddingParticipant(true);
+    setGroupModalError('');
+
+    try {
+      const { data: targetProfile, error } = await supabase
+        .from('profiles')
+        .select('id, username, display_name')
+        .ilike('username', cleaned)
+        .maybeSingle();
+
+      if (error || !targetProfile) {
+        setGroupModalError(`User "${cleaned}" not found`);
+        return null;
+      }
+
+      if (targetProfile.id === user.id) {
+        setGroupModalError('You are already included in the group');
+        return null;
+      }
+
+      if (currentList.some((p) => p.id === targetProfile.id)) {
+        setGroupModalError(`"${targetProfile.username}" is already added`);
+        return null;
+      }
+
+      const nextList = [
+        ...currentList,
+        {
+          id: targetProfile.id,
+          username: targetProfile.username,
+          display_name: targetProfile.display_name || undefined,
+        },
+      ];
+      setGroupParticipants(nextList);
+      setGroupParticipantInput('');
+      return nextList;
+    } finally {
+      setIsAddingParticipant(false);
+    }
+  };
+
   const createNewGroup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setGroupModalError('');
+
     if (!groupName.trim()) {
+      setGroupModalError('Group name is required');
       setStatusMsg('GROUP NAME IS REQUIRED');
       return;
     }
 
-    if (groupParticipants.length === 0) {
-      setStatusMsg('PLEASE ADD AT LEAST ONE PARTICIPANT');
+    if (!user) {
+      setGroupModalError('User not authenticated');
+      setStatusMsg('USER NOT AUTHENTICATED');
       return;
     }
 
-    if (!user) {
-      setStatusMsg('USER NOT AUTHENTICATED');
+    let finalParticipants = groupParticipants;
+    if (groupParticipantInput.trim()) {
+      const resolved = await resolveAndAddParticipant(groupParticipantInput, groupParticipants);
+      if (!resolved) return;
+      finalParticipants = resolved;
+    }
+
+    if (finalParticipants.length === 0) {
+      setGroupModalError('Please add at least one participant username');
+      setStatusMsg('PLEASE ADD AT LEAST ONE PARTICIPANT');
       return;
     }
 
@@ -478,11 +546,12 @@ const handleAvatarClick = (isGroup: boolean) => {
 
     const { data: convId, error } = await supabase.rpc('create_group_conversation', {
       p_name: groupName.trim(),
-      p_participant_ids: groupParticipants
+      p_participant_ids: finalParticipants.map((p) => p.id)
     });
 
     if (error) {
       console.error("Group creation error:", error);
+      setGroupModalError(error.message || 'Failed to create group');
       setStatusMsg(`FAIL: ${error.message}`);
       return;
     }
@@ -490,8 +559,10 @@ const handleAvatarClick = (isGroup: boolean) => {
     setIsCreatingGroup(false);
     setGroupName('');
     setGroupParticipants([]);
+    setGroupParticipantInput('');
+    setGroupModalError('');
     await fetchConversations(user.id);
-    setCurrentChat({ id: convId, name: groupName.trim(), is_group: true });
+    setCurrentChat({ id: convId, name: groupName.trim(), display_name: groupName.trim(), is_group: true });
     setMobileView('chat');
     setStatusMsg('GROUP CREATED');
   };
@@ -607,6 +678,7 @@ const handleAvatarClick = (isGroup: boolean) => {
     if (selectedTab === 1) {
       return <TasksTab
         isMobile={isMobile}
+        userId={user?.id}
       />
     }
     if (selectedTab !== 0) {
@@ -1336,43 +1408,79 @@ const handleAvatarClick = (isGroup: boolean) => {
                   required
                 />
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <p style={{ color: '#64748B', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Participant ID (Paste UUID)</p>
+                  <p style={{ color: '#64748B', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Participants (Enter Username)</p>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <input
                       id="group-part-input"
-                      placeholder="USER UUID"
+                      placeholder="USERNAME (e.g. user@email.com)"
                       style={{
                         flex: 1,
                         backgroundColor: 'var(--bg)',
                         border: '1px solid #1E293B',
                         borderRadius: '12px',
                         padding: '1rem',
-                        fontSize: '10px',
+                        fontSize: '12px',
                         color: 'white'
+                      }}
+                      value={groupParticipantInput}
+                      onChange={(e) => {
+                        setGroupParticipantInput(e.target.value);
+                        if (groupModalError) setGroupModalError('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
-                          const val = (e.currentTarget as HTMLInputElement).value.trim();
-                          if (val && !groupParticipants.includes(val)) {
-                            setGroupParticipants([...groupParticipants, val]);
-                            (e.currentTarget as HTMLInputElement).value = '';
-                          }
+                          resolveAndAddParticipant(groupParticipantInput);
                         }
                       }}
                     />
+                    <button
+                      type="button"
+                      disabled={isAddingParticipant || !groupParticipantInput.trim()}
+                      onClick={() => resolveAndAddParticipant(groupParticipantInput)}
+                      style={{
+                        padding: '0 1rem',
+                        borderRadius: '12px',
+                        background: 'var(--accent)',
+                        color: 'white',
+                        fontWeight: '700',
+                        fontSize: '11px',
+                        border: 'none',
+                        cursor: isAddingParticipant || !groupParticipantInput.trim() ? 'not-allowed' : 'pointer',
+                        opacity: isAddingParticipant || !groupParticipantInput.trim() ? 0.6 : 1
+                      }}
+                    >
+                      {isAddingParticipant ? '...' : 'ADD'}
+                    </button>
                   </div>
+                  {groupModalError && (
+                    <p style={{ color: '#f87171', fontSize: '11px', marginTop: '0.5rem', fontWeight: '600' }}>
+                      {groupModalError}
+                    </p>
+                  )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '1rem' }}>
                     {groupParticipants.map(p => (
-                      <div key={p} style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid var(--accent)', borderRadius: '8px', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ fontSize: '10px', color: 'white' }}>{p.slice(0, 8)}...</span>
-                        <button type="button" onClick={() => setGroupParticipants(groupParticipants.filter(id => id !== p))} style={{ color: 'var(--accent)', border: 'none', background: 'transparent', cursor: 'pointer' }}>×</button>
+                      <div key={p.id} style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid var(--accent)', borderRadius: '8px', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '11px', color: 'white' }}>{p.display_name || p.username}</span>
+                        <button type="button" onClick={() => setGroupParticipants(groupParticipants.filter(item => item.id !== p.id))} style={{ color: 'var(--accent)', border: 'none', background: 'transparent', cursor: 'pointer', fontWeight: '700' }}>×</button>
                       </div>
                     ))}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '1rem' }}>
-                  <button type="button" onClick={() => setIsCreatingGroup(false)} style={{ flex: 1, padding: '1rem', borderRadius: '12px', background: '#1E293B', color: 'white', fontWeight: '700', border: 'none', cursor: 'pointer' }}>CANCEL</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCreatingGroup(false);
+                      setGroupName('');
+                      setGroupParticipants([]);
+                      setGroupParticipantInput('');
+                      setGroupModalError('');
+                    }}
+                    style={{ flex: 1, padding: '1rem', borderRadius: '12px', background: '#1E293B', color: 'white', fontWeight: '700', border: 'none', cursor: 'pointer' }}
+                  >
+                    CANCEL
+                  </button>
                   <button type="submit" style={{ flex: 1, padding: '1rem', borderRadius: '12px', background: 'var(--accent)', color: 'white', fontWeight: '700', border: 'none', cursor: 'pointer' }}>CREATE</button>
                 </div>
               </form>

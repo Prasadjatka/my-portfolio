@@ -404,18 +404,25 @@ export default function PostsTab({ isMobile, user }: PostsTabProps) {
   const handleDeletePost = async (postId: string) => {
     if (!confirm('Delete this post?')) return
     try {
-      const response = await fetch('https://vlidhkbbajiqttzttpbe.supabase.co/functions/v1/delete-post', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZsaWRoa2JiYWppcXR0enR0cGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyOTQ3MTAsImV4cCI6MjA4Njg3MDcxMH0.mAclZERMtxtO4rb4aSdN9LmibyD6FK34uyCsG4OLT64`,
-        },
-        body: JSON.stringify({ id: postId }),
-      })
+      const targetPost = posts.find((p) => p.id === postId)
 
-      if (!response.ok) {
-        const errorMessage = await response.text()
-        throw new Error(`Failed to delete: ${errorMessage}`)
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('id', postId)
+        .eq('author_id', user.id)
+
+      if (error) {
+        throw new Error(error.message)
+      }
+
+      if (targetPost?.image_url && targetPost.image_url !== 'default') {
+        const marker = '/post-images/'
+        const idx = targetPost.image_url.indexOf(marker)
+        if (idx !== -1) {
+          const storagePath = decodeURIComponent(targetPost.image_url.slice(idx + marker.length).split('?')[0])
+          await supabase.storage.from('post-images').remove([storagePath])
+        }
       }
 
       alert('Post deleted successfully')

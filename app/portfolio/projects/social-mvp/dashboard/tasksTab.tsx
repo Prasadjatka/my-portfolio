@@ -38,9 +38,10 @@ type Task = {
 
 type TasksTabProps = {
   isMobile: boolean;
+  userId?: string;
 };
 
-export default function TasksTab({ isMobile }: TasksTabProps) {
+export default function TasksTab({ isMobile, userId }: TasksTabProps) {
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -93,43 +94,60 @@ const ICON_MAP = Object.fromEntries(
 
   /* -------------------- PERSISTENCE LOGIC -------------------- */
 
+  const tasksStorageKey = userId ? `social_mvp_tasks_${userId}` : null;
+  const consentStorageKey = userId ? `social_mvp_tasks_storage_consent_${userId}` : null;
+
   useEffect(() => {
-  if (typeof window === "undefined") {alert("some this went wrong "); return};
-    const saved = localStorage.getItem("social_mvp_tasks");
-    const consent = localStorage.getItem("social_mvp_tasks_storage_consent");
+    if (typeof window === "undefined") { alert("some this went wrong "); return };
+    if (!tasksStorageKey || !consentStorageKey || !userId) {
+      setTasksState({});
+      setPersistTasks(false);
+      return;
+    }
+
+    const saved = localStorage.getItem(tasksStorageKey);
+    const consent = localStorage.getItem(consentStorageKey);
+
     if (saved) {
       const parsed = decryptData(saved);
-      if (parsed) {
-        setTasksState(parsed);
+      if (parsed && parsed.ownerId === userId && parsed.tasks && typeof parsed.tasks === "object") {
+        setTasksState(parsed.tasks);
         setPersistTasks(true);
       } else {
-        console.error("Failed to parse saved tasks");
+        setTasksState({});
+        setPersistTasks(consent === "true");
       }
+    } else {
+      setTasksState({});
+      setPersistTasks(consent === "true");
     }
+
     if (consent === "true") {
       setShowCookieConsent(false);
     } else {
       setShowCookieConsent(true);
     }
-  }, []);
+  }, [userId, tasksStorageKey, consentStorageKey]);
 
   const saveToLocalStorage = () => {
+    if (!tasksStorageKey || !consentStorageKey || !userId) return;
+    const payload = encryptData({ ownerId: userId, tasks: tasksState });
     if (!persistTasks) {
       if (confirm("Allow saving tasks in browser memory? This will persist your tasks across sessions.")) {
         setPersistTasks(true);
-        localStorage.setItem("social_mvp_tasks_storage_consent", "true");
-        localStorage.setItem("social_mvp_tasks", encryptData(tasksState));
+        localStorage.setItem(consentStorageKey, "true");
+        localStorage.setItem(tasksStorageKey, payload);
       }
     } else {
-      localStorage.setItem("social_mvp_tasks", encryptData(tasksState));
+      localStorage.setItem(tasksStorageKey, payload);
     }
   };
 
   useEffect(() => {
-    if (persistTasks) {
-      localStorage.setItem("social_mvp_tasks", encryptData(tasksState));
+    if (persistTasks && tasksStorageKey && userId) {
+      localStorage.setItem(tasksStorageKey, encryptData({ ownerId: userId, tasks: tasksState }));
     }
-  }, [tasksState, persistTasks]);
+  }, [tasksState, persistTasks, tasksStorageKey, userId]);
 
   /* -------------------- DATE LOGIC -------------------- */
 

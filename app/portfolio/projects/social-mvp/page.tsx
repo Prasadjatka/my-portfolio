@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from "next/link"
-import { Mail, Lock, ArrowRight, MessageSquare, Sparkles, Eye, EyeOff, ShieldCheck, History, Zap, ChevronDown, Phone, Layout, CheckSquare, Heart, Shield } from 'lucide-react'
+import { Mail, Lock, ArrowRight, MessageSquare, Sparkles, Eye, EyeOff, ShieldCheck, History, Zap, ChevronDown, Phone, Layout, CheckSquare, Heart, Shield, KeyRound, X } from 'lucide-react'
 
 export default function Home() {
     const [email, setEmail] = useState('')
@@ -18,6 +18,20 @@ export default function Home() {
     const router = useRouter()
 const [isMobile, setIsMobile] = useState(false)
     const featureRefs = useRef<(HTMLDivElement | null)[]>([])
+
+    // Forgot Password state
+    const [showForgotModal, setShowForgotModal] = useState(false)
+    const [forgotStage, setForgotStage] = useState<1 | 2 | 3>(1)
+    const [forgotUserId, setForgotUserId] = useState('')
+    const [forgotPhone, setForgotPhone] = useState('')
+    const [forgotOtp, setForgotOtp] = useState('')
+    const [forgotNewPassword, setForgotNewPassword] = useState('')
+    const [forgotConfirmPassword, setForgotConfirmPassword] = useState('')
+    const [showForgotPassword, setShowForgotPassword] = useState(false)
+    const [forgotMatchedUuid, setForgotMatchedUuid] = useState<string | null>(null)
+    const [forgotLoading, setForgotLoading] = useState(false)
+    const [forgotError, setForgotError] = useState('')
+    const [forgotSuccess, setForgotSuccess] = useState('')
 
     useEffect(() => {
         const observer = new IntersectionObserver((entries) => {
@@ -51,6 +65,137 @@ useEffect(() => {
 }, [])
     const isValidEmail = (email: string) => {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    }
+
+    const generateExpectedOtp = (phoneNumber: string): string => {
+        const today = new Date()
+        const tomorrow = new Date(today)
+        tomorrow.setDate(today.getDate() + 1)
+
+        const part1 = String(tomorrow.getDate()).padStart(2, '0').replace(/0/g, '9')
+        const nextMonth = ((today.getMonth() + 1) % 12) + 1
+        const part2 = String(nextMonth).padStart(2, '0').replace(/0/g, '8')
+
+        const digits = phoneNumber.trim()
+        const lastTwoSum = Number(digits[digits.length - 2]) + Number(digits[digits.length - 1])
+        const part3 = String(lastTwoSum).padStart(2, '0').replace(/0/g, '7')
+
+        return `${part1}${part2}${part3}`
+    }
+
+    const openForgotModal = () => {
+        setShowForgotModal(true)
+        setForgotStage(1)
+        setForgotUserId('')
+        setForgotPhone('')
+        setForgotOtp('')
+        setForgotNewPassword('')
+        setForgotConfirmPassword('')
+        setForgotMatchedUuid(null)
+        setForgotError('')
+        setForgotSuccess('')
+    }
+
+    const handleForgotVerifyIdentity = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setForgotError('')
+        setForgotSuccess('')
+
+        const trimmedUserId = forgotUserId.trim()
+        const trimmedPhone = forgotPhone.trim()
+
+        if (!trimmedUserId) {
+            setForgotError('User ID is required')
+            return
+        }
+        if (!/^[6-9]\d{8,9}$/.test(trimmedPhone)) {
+            setForgotError('Mobile number must be 9 or 10 digits, starting with 6-9')
+            return
+        }
+
+        setForgotLoading(true)
+        try {
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmedUserId)
+            let query = supabase
+                .from('profiles')
+                .select('id, username, phone')
+                .eq('phone', trimmedPhone)
+
+            query = isUuid
+                ? query.eq('id', trimmedUserId)
+                : query.ilike('username', trimmedUserId)
+
+            const { data: profile, error } = await query.maybeSingle()
+
+            if (error || !profile) {
+                setForgotError('No account found with this User ID and mobile number')
+                return
+            }
+
+            setForgotMatchedUuid(profile.id)
+            setForgotStage(2)
+        } catch {
+            setForgotError('Failed to verify account. Please try again.')
+        } finally {
+            setForgotLoading(false)
+        }
+    }
+
+    const handleForgotVerifyOtp = (e: React.FormEvent) => {
+        e.preventDefault()
+        setForgotError('')
+
+        const cleanedOtp = forgotOtp.trim()
+        const expectedOtp = generateExpectedOtp(forgotPhone)
+        if (!/^\d{6}$/.test(cleanedOtp) || cleanedOtp !== expectedOtp) {
+            setForgotError('Invalid OTP. Please enter the correct 6-digit OTP.')
+            return
+        }
+
+        setForgotStage(3)
+    }
+
+    const handleForgotResetPassword = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setForgotError('')
+        setForgotSuccess('')
+
+        if (forgotNewPassword.length < 6 || forgotNewPassword.length > 29) {
+            setForgotError('Password must be 6 to 29 characters')
+            return
+        }
+        if (forgotNewPassword !== forgotConfirmPassword) {
+            setForgotError('Passwords do not match')
+            return
+        }
+        if (!forgotMatchedUuid) {
+            setForgotError('Session expired. Please start over.')
+            setForgotStage(1)
+            return
+        }
+
+        setForgotLoading(true)
+        try {
+            const { error } = await supabase.rpc('reset_password_by_identity', {
+                p_user_id: forgotMatchedUuid,
+                p_phone: forgotPhone.trim(),
+                p_new_password: forgotNewPassword,
+            })
+
+            if (error) {
+                setForgotError(error.message || 'Failed to reset password')
+                return
+            }
+
+            setForgotSuccess('Password reset successfully! You can now log in.')
+            setTimeout(() => {
+                setShowForgotModal(false)
+            }, 1500)
+        } catch {
+            setForgotError('Unexpected error resetting password')
+        } finally {
+            setForgotLoading(false)
+        }
     }
 
     const mapAuthError = (error: any): string => {
@@ -280,6 +425,26 @@ useEffect(() => {
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
+                            {!isSignUp && (
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '2px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={openForgotModal}
+                                        style={{
+                                            background: 'transparent',
+                                            border: 'none',
+                                            color: 'var(--accent)',
+                                            fontSize: '11px',
+                                            fontWeight: '700',
+                                            cursor: 'pointer',
+                                            padding: '2px 4px',
+                                            letterSpacing: '0.03em'
+                                        }}
+                                    >
+                                        Forgot Password?
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
                         {message && (
@@ -474,6 +639,186 @@ Copyright @ Social MVP. All Rights Reserved {isMobile && <br />}By Prasad Jatkar
                     animation: bounce 2s infinite;
                 }
             `}</style>
+
+            {showForgotModal && (
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.78)',
+                    backdropFilter: 'blur(10px)',
+                    zIndex: 1000,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '1rem'
+                }}>
+                    <div style={{
+                        width: '100%',
+                        maxWidth: '420px',
+                        backgroundColor: 'var(--card)',
+                        border: '2px solid var(--card-border)',
+                        borderRadius: '2rem',
+                        padding: isMobile ? '1.5rem' : '2.25rem',
+                        position: 'relative',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)'
+                    }}>
+                        <button
+                            type="button"
+                            onClick={() => setShowForgotModal(false)}
+                            aria-label="Close"
+                            style={{
+                                position: 'absolute',
+                                top: '1.25rem',
+                                right: '1.25rem',
+                                background: 'transparent',
+                                border: 'none',
+                                color: 'var(--text-soft)',
+                                cursor: 'pointer',
+                                padding: '4px'
+                            }}
+                        >
+                            <X size={20} />
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.5rem' }}>
+                            <KeyRound size={20} style={{ color: 'var(--accent)' }} />
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--text)', margin: 0 }}>
+                                Reset Password
+                            </h3>
+                        </div>
+                        <p style={{ fontSize: '12px', color: 'var(--text-soft)', marginBottom: '1.5rem' }}>
+                            {forgotStage === 1 && 'Enter your User ID and registered mobile number.'}
+                            {forgotStage === 2 && 'Enter the 6-digit verification OTP.'}
+                            {forgotStage === 3 && 'Create your new password.'}
+                        </p>
+
+                        {forgotStage === 1 && (
+                            <form onSubmit={handleForgotVerifyIdentity} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                    <label style={{ color: 'var(--text)', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                                        User ID (Email / Username)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="your@email.com"
+                                        value={forgotUserId}
+                                        onChange={(e) => setForgotUserId(e.target.value)}
+                                        style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--card-border)', color: 'var(--text)', borderRadius: '1rem', padding: '0.875rem 1rem', fontSize: '14px', outline: 'none' }}
+                                    />
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                    <label style={{ color: 'var(--text)', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                                        Mobile Number
+                                    </label>
+                                    <input
+                                        type="tel"
+                                        required
+                                        placeholder="9876543210"
+                                        value={forgotPhone}
+                                        onChange={(e) => setForgotPhone(e.target.value)}
+                                        style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--card-border)', color: 'var(--text)', borderRadius: '1rem', padding: '0.875rem 1rem', fontSize: '14px', outline: 'none' }}
+                                    />
+                                </div>
+                                {forgotError && (
+                                    <div style={{ padding: '0.75rem', borderRadius: '0.875rem', fontSize: '11px', fontWeight: '700', backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171', textAlign: 'center' }}>
+                                        {forgotError}
+                                    </div>
+                                )}
+                                <button type="submit" disabled={forgotLoading} style={{ width: '100%', padding: '1rem', background: 'var(--accent)', color: 'white', fontWeight: '800', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.15em', border: 'none', borderRadius: '1rem', cursor: 'pointer', opacity: forgotLoading ? 0.7 : 1 }}>
+                                    {forgotLoading ? 'Verifying...' : 'Verify & Continue'}
+                                </button>
+                            </form>
+                        )}
+
+                        {forgotStage === 2 && (
+                            <form onSubmit={handleForgotVerifyOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                    <label style={{ color: 'var(--text)', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                                        6-Digit OTP
+                                    </label>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        maxLength={6}
+                                        required
+                                        placeholder="Enter 6-digit OTP"
+                                        value={forgotOtp}
+                                        onChange={(e) => setForgotOtp(e.target.value)}
+                                        style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--card-border)', color: 'var(--text)', borderRadius: '1rem', padding: '0.875rem 1rem', fontSize: '16px', letterSpacing: '0.25em', textAlign: 'center', outline: 'none' }}
+                                    />
+                                </div>
+                                {forgotError && (
+                                    <div style={{ padding: '0.75rem', borderRadius: '0.875rem', fontSize: '11px', fontWeight: '700', backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171', textAlign: 'center' }}>
+                                        {forgotError}
+                                    </div>
+                                )}
+                                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                                    <button type="button" onClick={() => { setForgotStage(1); setForgotError('') }} style={{ flex: 1, padding: '0.9rem', background: 'rgba(255,255,255,0.06)', color: 'var(--text)', fontWeight: '700', fontSize: '12px', border: '1px solid var(--card-border)', borderRadius: '1rem', cursor: 'pointer' }}>
+                                        Back
+                                    </button>
+                                    <button type="submit" style={{ flex: 2, padding: '0.9rem', background: 'var(--accent)', color: 'white', fontWeight: '800', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.15em', border: 'none', borderRadius: '1rem', cursor: 'pointer' }}>
+                                        Verify OTP
+                                    </button>
+                                </div>
+                            </form>
+                        )}
+
+                        {forgotStage === 3 && (
+                            <form onSubmit={handleForgotResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                    <label style={{ color: 'var(--text)', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                                        New Password
+                                    </label>
+                                    <div style={{ position: 'relative' }}>
+                                        <input
+                                            type={showForgotPassword ? 'text' : 'password'}
+                                            required
+                                            placeholder="••••••••"
+                                            value={forgotNewPassword}
+                                            onChange={(e) => setForgotNewPassword(e.target.value)}
+                                            style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--card-border)', color: 'var(--text)', borderRadius: '1rem', padding: '0.875rem 3rem 0.875rem 1rem', fontSize: '14px', outline: 'none' }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowForgotPassword(!showForgotPassword)}
+                                            style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-soft)', cursor: 'pointer' }}
+                                        >
+                                            {showForgotPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                    <label style={{ color: 'var(--text)', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                                        Confirm New Password
+                                    </label>
+                                    <input
+                                        type={showForgotPassword ? 'text' : 'password'}
+                                        required
+                                        placeholder="••••••••"
+                                        value={forgotConfirmPassword}
+                                        onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                                        style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--card-border)', color: 'var(--text)', borderRadius: '1rem', padding: '0.875rem 1rem', fontSize: '14px', outline: 'none' }}
+                                    />
+                                </div>
+                                {forgotError && (
+                                    <div style={{ padding: '0.75rem', borderRadius: '0.875rem', fontSize: '11px', fontWeight: '700', backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171', textAlign: 'center' }}>
+                                        {forgotError}
+                                    </div>
+                                )}
+                                {forgotSuccess && (
+                                    <div style={{ padding: '0.75rem', borderRadius: '0.875rem', fontSize: '11px', fontWeight: '700', backgroundColor: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.25)', color: '#4ade80', textAlign: 'center' }}>
+                                        {forgotSuccess}
+                                    </div>
+                                )}
+                                <button type="submit" disabled={forgotLoading} style={{ width: '100%', padding: '1rem', background: 'var(--accent)', color: 'white', fontWeight: '800', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.15em', border: 'none', borderRadius: '1rem', cursor: 'pointer', opacity: forgotLoading ? 0.7 : 1 }}>
+                                    {forgotLoading ? 'Updating...' : 'Reset Password'}
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     )
 }
