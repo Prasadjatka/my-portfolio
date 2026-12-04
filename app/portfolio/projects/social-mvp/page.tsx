@@ -590,7 +590,7 @@ useEffect(() => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                     <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '2rem', borderRadius: '1.5rem', border: '1px solid var(--card-border)' }}>
                         <h4 style={{ color: 'var(--text)', fontSize: '1.125rem', fontWeight: '700', marginBottom: '1rem' }}>How to sign up?</h4>
-                        <p style={{ color: 'var(--text-soft)', fontSize: '14px', lineHeight: '1.6' }}>Simply enter your email and a secure key above. We'll send a confirmation link to your inbox to keep your identity safe. No phone number or social profile required!</p>
+                        <p style={{ color: 'var(--text-soft)', fontSize: '14px', lineHeight: '1.6' }}>Simply enter your email and a secure key above. We'll send a confirmation One Time Password to your phone number to keep your identity safe. No social profile required!</p>
                     </div>
                     <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '2rem', borderRadius: '1.5rem', border: '1px solid var(--card-border)' }}>
                         <h4 style={{ color: 'var(--text)', fontSize: '1.125rem', fontWeight: '700', marginBottom: '1rem' }}>Are internet calls free?</h4>
@@ -606,7 +606,7 @@ useEffect(() => {
                     </div>
                     <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '2rem', borderRadius: '1.5rem', border: '1px solid var(--card-border)' }}>
                         <h4 style={{ color: 'var(--text)', fontSize: '1.125rem', fontWeight: '700', marginBottom: '1rem' }}>Why Social MVP is non-addictive by nature?</h4>
-                        <p style={{ color: 'var(--text-soft)', fontSize: '14px', lineHeight: '1.6' }}>We've removed the "dark patterns" that keep you hooked. There are no like counts, no infinite feeds, and no engagement-driven notifications—just pure human connection when you need it.</p>
+                        <p style={{ color: 'var(--text-soft)', fontSize: '14px', lineHeight: '1.6' }}>We've removed the "dark patterns" that keep you hooked. There are no liked usernames for your posts, no infinite feeds, and no engagement-driven notifications—just pure human connection when you need it.</p>
                     </div>
                     <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '2rem', borderRadius: '1.5rem', border: '1px solid var(--card-border)' }}>
                         <h4 style={{ color: 'var(--text)', fontSize: '1.125rem', fontWeight: '700', marginBottom: '1rem' }}>Will it benefit my digital wellbeing?</h4>

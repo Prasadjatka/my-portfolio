@@ -50,7 +50,7 @@ export default function PrivacyPage() {
         <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>2. Information We Collect (Data Minimization)</h2>
         <p>In adherence to the principle of data minimization, we collect only the essential information required to provide our services:</p>
         <ul style={{ paddingLeft: '20px', listStyleType: 'square' }}>
-          <li><strong>Identity Data:</strong> Username and email address provided during signup.</li>
+          <li><strong>Identity Data:</strong> Username , contact number and email address provided during signup.</li>
           <li><strong>Communication Data:</strong> Messages and media files sent through the platform.</li>
           <li><strong>Technical Data:</strong> Browser type, device information, and IP addresses for security and performance optimization.</li>
           <li><strong>Local Preferences:</strong> Interface settings stored in your browser's local storage (IndexedDB).</li>
@@ -97,9 +97,9 @@ export default function PrivacyPage() {
           border: '1px solid #1E293B',
           borderRadius: '12px'
         }}>
-          <p><strong>Grievance Officer:</strong> [System Administrator]</p>
+          <p><strong>Grievance Officer:</strong> Prasad Jatkar</p>
           <p><strong>Email:</strong> support@socialmvp.in</p>
-          <p><strong>Response Time:</strong> We aim to acknowledge grievances within 24 hours and resolve them within 15 days.</p>
+          <p><strong>Response Time:</strong> We aim to acknowledge grievances within 7 Days and resolve them within 90 days.</p>
         </div>
       </section>
 

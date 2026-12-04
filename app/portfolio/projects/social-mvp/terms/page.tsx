@@ -88,7 +88,7 @@ export default function TermsPage() {
       <section style={{ marginBottom: '2rem' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>6. Governing Law & Jurisdiction</h2>
         <p>
-          These Terms shall be governed by and construed in accordance with the laws of <strong>India</strong>. Any disputes relating to these Terms shall be subject to the exclusive jurisdiction of the courts located in [City, State], India.
+          These Terms shall be governed by and construed in accordance with the laws of <strong>India</strong>. Any disputes relating to these Terms shall be subject to the exclusive jurisdiction of the courts located in Mumbai, Maharashtra, India.
         </p>
       </section>
 

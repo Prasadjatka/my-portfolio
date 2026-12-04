@@ -631,6 +631,8 @@ export default function SignUp() {
         <a href="/portfolio/projects/social-mvp/privacy" style={{ color: 'var(--accent)', fontWeight: '600' }}>
           Privacy Policy
         </a>
+		And i also know that this app is still in Development Phase so bugs may be seen, which is acceptible by me.<br>
+		Once this app becomes Production Ready then only i will treat it as a normal app.
       </span>
     </div>
 	<div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
