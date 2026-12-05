@@ -1008,7 +1008,7 @@ export default function Portfolio() {
               <div className="project-content">
                 <h3>Temple Run–Style Endless Runner</h3>
                 <p><strong>Java, Spring Boot, HTML5 Canvas, TypeScript</strong></p>
-                <p>Endless 3-lane runner game.<br />Dodge daily common-man obstacles like Angry Boss, Inflation &amp; Disasters.<br />Powered by a Spring Boot REST API &amp; leaderboard.</p>
+                <p>Dedicated to every common person&apos;s daily journey.<br />Play as a student, corporate, doctor, chef or hustler dodging bosses, bad neighbours, cancelled trains &amp; overtime while collecting chai, family mithai &amp; small wins.</p>
                 <br />
                 <div style={{ textAlign: 'center' }}>
                   <a href="/portfolio/projects/game/daily-rat-race" className="btn-links">Play the Game</a>

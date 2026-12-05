@@ -26,7 +26,7 @@ public class GameService {
             new ObstacleDefinition(
                     "inflation-spike",
                     "INFLATION",
-                    "Inflation Spike",
+                    "Inflation +18%",
                     "SLIDE or SWITCH",
                     "Crushed by sky-high Inflation & Groceries Bill!",
                     "#f59e0b",
@@ -35,7 +35,7 @@ public class GameService {
             new ObstacleDefinition(
                     "natural-disaster",
                     "DISASTER",
-                    "Urban Flood / Power Cut",
+                    "Monsoon Flood",
                     "JUMP or SWITCH",
                     "Stuck in a Monday Monsoon Flood & Traffic Disaster!",
                     "#3b82f6",
@@ -49,6 +49,87 @@ public class GameService {
                     "Blocked by an unexpected Rent Hike & EMI Notice!",
                     "#ec4899",
                     "💸"
+            ),
+            new ObstacleDefinition(
+                    "traffic-jam",
+                    "TRAFFIC",
+                    "Peak-Hour Traffic",
+                    "JUMP or SWITCH",
+                    "Trapped in a 2-hour Bumper-to-Bumper Traffic Jam!",
+                    "#f97316",
+                    "🚕"
+            ),
+            new ObstacleDefinition(
+                    "tax-notice",
+                    "TAX",
+                    "Surprise TDS & Tax",
+                    "SLIDE or SWITCH",
+                    "Ambushed by Year-End Tax & TDS Deduction!",
+                    "#8b5cf6",
+                    "🧾"
+            ),
+            new ObstacleDefinition(
+                    "late-email",
+                    "DEADLINE",
+                    "11:59 PM 'Urgent' Mail",
+                    "SLIDE or SWITCH",
+                    "Hit by a late-night 'Urgent Plz Fix Today' Email!",
+                    "#06b6d4",
+                    "📧"
+            ),
+            new ObstacleDefinition(
+                    "power-cut",
+                    "DISASTER",
+                    "Power Cut & Wi-Fi Drop",
+                    "JUMP or SWITCH",
+                    "Disconnected by a Power Cut right during a live demo!",
+                    "#6366f1",
+                    "⚡"
+            ),
+            new ObstacleDefinition(
+                    "bad-neighbours",
+                    "NEIGHBOURS",
+                    "Bad Neighbours",
+                    "SLIDE or SWITCH",
+                    "Dragged into a 45-minute Parking Argument by Bad Neighbours!",
+                    "#a855f7",
+                    "🗣️"
+            ),
+            new ObstacleDefinition(
+                    "tyre-puncture",
+                    "COMMUTE",
+                    "Tyre Puncture",
+                    "JUMP or SWITCH",
+                    "Stranded with a Flat Tyre right before an important meeting!",
+                    "#64748b",
+                    "🛞"
+            ),
+            new ObstacleDefinition(
+                    "train-cancelled",
+                    "COMMUTE",
+                    "Local Train Cancelled",
+                    "JUMP or SWITCH",
+                    "Local Train Cancelled during peak monsoon rush!",
+                    "#0284c7",
+                    "🚆"
+            ),
+            new ObstacleDefinition(
+                    "theft",
+                    "THEFT",
+                    "Pickpocket / Theft",
+                    "JUMP or SWITCH",
+                    "Wallet & Earphones stolen in the crowded evening rush!",
+                    "#dc2626",
+                    "🕵️"
+            ),
+            new ObstacleDefinition(
+                    "overtime",
+                    "OVERTIME",
+                    "Weekend Overtime",
+                    "SLIDE or SWITCH",
+                    "Trapped in unpaid Weekend Overtime while everyone else is out!",
+                    "#be123c",
+                    "⏰"
             )
     );
 
