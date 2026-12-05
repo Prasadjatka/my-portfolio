@@ -393,6 +393,7 @@ export default function DailyRatRacePage() {
   const [stressorsDodged, setStressorsDodged] = useState(0);
   const [motivatingLine, setMotivatingLine] = useState(MOTIVATING_LINES[0]);
   const [playerName, setPlayerName] = useState('Common Man');
+  const [copiedShare, setCopiedShare] = useState(false);
   const [apiConnected, setApiConnected] = useState(false);
   const [leaderboard, setLeaderboard] = useState<ScoreEntry[]>(DEFAULT_LEADERBOARD);
   const [obstacles, setObstacles] = useState<ObstacleDef[]>(DEFAULT_OBSTACLES);
@@ -599,6 +600,103 @@ export default function DailyRatRacePage() {
     setScoreSubmitted(true);
   }, [apiConnected, coins, defeatedBy, distance, leaderboard, playerName, score, scoreSubmitted]);
 
+  const totalReliefsCount = Object.values(reliefSummary).reduce((acc, r) => acc + r.count, 0);
+
+  const getShareText = useCallback(() => {
+    const name = playerName.trim() || 'Common Man';
+    const avatarLabel = `${gender === 'man' ? '👨' : '👩'} ${selectedProfession.emoji} ${selectedProfession.title}`;
+    return `🏃 Daily Rat Race — Developed by Prasad Jatkar\nAvatar: ${avatarLabel} | Player: ${name}\nScore: ${score} | Distance: ${distance}m | Salary: ${coins}₹\nStressors Survived: ${stressorsDodged} | Reliefs Earned: ${totalReliefsCount}\nDefeated by: ${defeatedBy}\nPlay the game: https://prasad-software.vercel.app/portfolio/projects/game/daily-rat-race`;
+  }, [coins, defeatedBy, distance, gender, playerName, score, selectedProfession.emoji, selectedProfession.title, stressorsDodged, totalReliefsCount]);
+
+  const createScoreCardCanvas = useCallback(() => {
+    const card = document.createElement('canvas');
+    card.width = 720;
+    card.height = 420;
+    const c = card.getContext('2d');
+    if (!c) return null;
+
+    const grad = c.createLinearGradient(0, 0, 720, 420);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.55, '#312e81');
+    grad.addColorStop(1, '#701a75');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 720, 420);
+
+    c.strokeStyle = '#f59e0b';
+    c.lineWidth = 4;
+    c.strokeRect(14, 14, 692, 392);
+
+    c.fillStyle = '#fde047';
+    c.font = '800 30px sans-serif';
+    c.fillText('🏃 DAILY RAT RACE — SCORE CARD', 40, 68);
+
+    const name = playerName.trim() || 'Common Man';
+    c.fillStyle = '#ffffff';
+    c.font = '700 24px sans-serif';
+    c.fillText(
+      `${gender === 'man' ? '👨' : '👩'} ${selectedProfession.emoji} ${name} (${selectedProfession.title})`,
+      40,
+      118
+    );
+
+    c.fillStyle = 'rgba(255,255,255,0.1)';
+    c.fillRect(40, 148, 640, 120);
+
+    c.fillStyle = '#fbbf24';
+    c.font = '800 28px sans-serif';
+    c.fillText(`Score: ${score}`, 64, 198);
+    c.fillStyle = '#38bdf8';
+    c.fillText(`Distance: ${distance}m`, 270, 198);
+    c.fillStyle = '#34d399';
+    c.fillText(`Salary: ${coins}₹`, 495, 198);
+
+    c.fillStyle = '#f472b6';
+    c.font = '700 20px sans-serif';
+    c.fillText(`Stressors Survived: ${stressorsDodged}`, 64, 244);
+    c.fillStyle = '#a7f3d0';
+    c.fillText(`Reliefs Earned: ${totalReliefsCount}`, 380, 244);
+
+    c.fillStyle = '#fde68a';
+    c.font = '600 17px sans-serif';
+    c.fillText(`Stopped by: ${defeatedBy.slice(0, 62)}`, 40, 314);
+
+    c.fillStyle = '#cbd5e1';
+    c.font = '500 14px sans-serif';
+    c.fillText('Daily Rat Race • Developed by Prasad Jatkar', 40, 362);
+    c.fillStyle = '#93c5fd';
+    c.font = '500 13px sans-serif';
+    c.fillText('https://prasad-software.vercel.app/portfolio/projects/game/daily-rat-race', 40, 384);
+    return card;
+  }, [coins, defeatedBy, distance, gender, playerName, score, selectedProfession.emoji, selectedProfession.title, stressorsDodged, totalReliefsCount]);
+
+  const handleDownloadScoreCard = useCallback(() => {
+    const card = createScoreCardCanvas();
+    if (!card) return;
+    const link = document.createElement('a');
+    link.download = `daily-rat-race-${score}.png`;
+    link.href = card.toDataURL('image/png');
+    link.click();
+  }, [createScoreCardCanvas, score]);
+
+  const handleNativeShare = useCallback(async () => {
+    const text = getShareText();
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: 'Daily Rat Race Score', text });
+        return;
+      } catch {
+        // Fallback to copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
+  }, [getShareText]);
+
   // Keyboard controls when in full-screen play view
   useEffect(() => {
     if (view !== 'play') return;
@@ -661,22 +759,27 @@ export default function DailyRatRacePage() {
 
     let animId = 0;
 
-    const projectLaneX = (lane: number, z: number, width: number) => {
+    const projectLaneX = (lane: number, z: number, width: number, height: number) => {
       const t = 1 - z;
-      const roadHalfBottom = width * 0.36;
-      const roadHalfTop = width * 0.065;
+      const isPortrait = width < height;
+      const roadHalfBottom = width * (isPortrait ? 0.46 : 0.36);
+      const roadHalfTop = width * (isPortrait ? 0.11 : 0.065);
       const halfWidth = roadHalfTop + (roadHalfBottom - roadHalfTop) * Math.pow(t, 1.35);
       return width / 2 + lane * (halfWidth * 0.62);
     };
 
-    const projectY = (z: number, height: number) => {
-      const horizonY = height * 0.30;
-      const groundY = height * 0.91;
+    const projectY = (z: number, width: number, height: number) => {
+      const isPortrait = width < height;
+      const horizonY = height * (isPortrait ? 0.23 : 0.30);
+      const groundY = height * 0.90;
       const t = 1 - z;
       return horizonY + (groundY - horizonY) * Math.pow(t, 1.55);
     };
 
-    const projectScale = (z: number) => 0.34 + 1.25 * Math.pow(1 - z, 1.2);
+    const projectScale = (z: number, width: number) => {
+      const mobileFactor = width < 520 ? 0.72 : 1.0;
+      return (0.34 + 1.25 * Math.pow(1 - z, 1.2)) * mobileFactor;
+    };
 
     const drawIndianSkyline = (W: number, horizonY: number, offset: number) => {
       // Warm Indian twilight sunset sky
@@ -700,57 +803,76 @@ export default function DailyRatRacePage() {
 
       const base = horizonY;
       const shift = (offset * 18) % 240;
+      const mScale = Math.min(1, W / 860);
 
-      // 1. Taj Mahal silhouette (left-center)
-      const tajX = W * 0.22 - shift * 0.15;
-      ctx.fillStyle = 'rgba(30, 27, 75, 0.72)';
-      ctx.fillRect(tajX - 42, base - 36, 84, 36);
-      ctx.beginPath();
-      ctx.arc(tajX, base - 36, 22, Math.PI, 0);
-      ctx.fill();
-      ctx.fillRect(tajX - 2, base - 68, 4, 14);
-      // Minarets
-      ctx.fillRect(tajX - 54, base - 52, 6, 52);
-      ctx.fillRect(tajX + 48, base - 52, 6, 52);
+      const drawScaledMonument = (cx: number, drawFn: () => void) => {
+        ctx.save();
+        ctx.translate(cx, base);
+        ctx.scale(mScale, mScale);
+        ctx.translate(-cx, -base);
+        drawFn();
+        ctx.restore();
+      };
 
-      // 2. India Gate arch (left)
-      const igX = W * 0.08;
-      ctx.fillStyle = 'rgba(49, 46, 129, 0.78)';
-      ctx.fillRect(igX - 26, base - 58, 52, 58);
-      ctx.fillStyle = '#be185d';
-      ctx.beginPath();
-      ctx.arc(igX, base - 22, 12, Math.PI, 0);
-      ctx.fill();
-      ctx.fillRect(igX - 12, base - 22, 24, 22);
-
-      // 3. Hawa Mahal / Pink Palace facade (center-right)
-      const hmX = W * 0.66 + shift * 0.1;
-      ctx.fillStyle = 'rgba(88, 28, 135, 0.75)';
-      ctx.fillRect(hmX - 36, base - 64, 72, 64);
-      ctx.fillRect(hmX - 24, base - 82, 48, 18);
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
-      for (let row = 0; row < 3; row++) {
-        for (let col = -2; col <= 2; col++) {
-          ctx.fillRect(hmX + col * 12 - 3, base - 56 + row * 16, 6, 8);
-        }
-      }
-
-      // 4. South Indian Temple Gopuram (right)
-      const gopX = W * 0.86;
-      ctx.fillStyle = 'rgba(30, 27, 75, 0.8)';
-      for (let tier = 0; tier < 5; tier++) {
-        const tw = 56 - tier * 9;
-        ctx.fillRect(gopX - tw / 2, base - (tier + 1) * 14, tw, 14);
-      }
-
-      // 5. Lotus Temple petals (center)
-      const ltX = W * 0.48;
-      ctx.fillStyle = 'rgba(241, 245, 249, 0.25)';
-      for (let p = -2; p <= 2; p++) {
+      // 1. India Gate arch (far left)
+      drawScaledMonument(W * 0.10, () => {
+        const igX = W * 0.10;
+        ctx.fillStyle = 'rgba(49, 46, 129, 0.78)';
+        ctx.fillRect(igX - 24, base - 54, 48, 54);
+        ctx.fillStyle = '#be185d';
         ctx.beginPath();
-        ctx.ellipse(ltX + p * 11, base - 14, 9, 22 - Math.abs(p) * 3, p * 0.15, Math.PI, 0);
+        ctx.arc(igX, base - 20, 11, Math.PI, 0);
         ctx.fill();
-      }
+        ctx.fillRect(igX - 11, base - 20, 22, 20);
+      });
+
+      // 2. Taj Mahal silhouette (left-center)
+      drawScaledMonument(W * 0.28, () => {
+        const tajX = W * 0.28 - shift * 0.08;
+        ctx.fillStyle = 'rgba(30, 27, 75, 0.72)';
+        ctx.fillRect(tajX - 38, base - 34, 76, 34);
+        ctx.beginPath();
+        ctx.arc(tajX, base - 34, 20, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(tajX - 2, base - 64, 4, 14);
+        ctx.fillRect(tajX - 50, base - 48, 6, 48);
+        ctx.fillRect(tajX + 44, base - 48, 6, 48);
+      });
+
+      // 3. Lotus Temple petals (center)
+      drawScaledMonument(W * 0.50, () => {
+        const ltX = W * 0.50;
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.28)';
+        for (let p = -2; p <= 2; p++) {
+          ctx.beginPath();
+          ctx.ellipse(ltX + p * 10, base - 12, 8, 20 - Math.abs(p) * 3, p * 0.15, Math.PI, 0);
+          ctx.fill();
+        }
+      });
+
+      // 4. Hawa Mahal / Pink Palace facade (center-right)
+      drawScaledMonument(W * 0.72, () => {
+        const hmX = W * 0.72 + shift * 0.06;
+        ctx.fillStyle = 'rgba(88, 28, 135, 0.75)';
+        ctx.fillRect(hmX - 32, base - 58, 64, 58);
+        ctx.fillRect(hmX - 20, base - 74, 40, 16);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+        for (let row = 0; row < 3; row++) {
+          for (let col = -2; col <= 2; col++) {
+            ctx.fillRect(hmX + col * 11 - 3, base - 50 + row * 14, 5, 7);
+          }
+        }
+      });
+
+      // 5. South Indian Temple Gopuram (far right)
+      drawScaledMonument(W * 0.90, () => {
+        const gopX = W * 0.90;
+        ctx.fillStyle = 'rgba(30, 27, 75, 0.8)';
+        for (let tier = 0; tier < 5; tier++) {
+          const tw = 50 - tier * 8;
+          ctx.fillRect(gopX - tw / 2, base - (tier + 1) * 13, tw, 13);
+        }
+      });
     };
 
     const drawAvatar = (x: number, y: number, groundY: number, isSliding: boolean, now: number) => {
@@ -991,7 +1113,7 @@ export default function DailyRatRacePage() {
 
       const W = canvas.width;
       const H = canvas.height;
-      const horizonY = H * 0.30;
+      const horizonY = H * (W < H ? 0.23 : 0.30);
 
       if (e.running) {
         const baseSpeed = Math.min(1.08, 0.42 + e.distanceMeters * 0.00055);
@@ -1139,10 +1261,10 @@ export default function DailyRatRacePage() {
       ctx.fillStyle = groundGrad;
       ctx.fillRect(0, horizonY, W, H - horizonY);
 
-      const topLeft = projectLaneX(-1.55, 1, W);
-      const topRight = projectLaneX(1.55, 1, W);
-      const botLeft = projectLaneX(-1.55, 0, W);
-      const botRight = projectLaneX(1.55, 0, W);
+      const topLeft = projectLaneX(-1.55, 1, W, H);
+      const topRight = projectLaneX(1.55, 1, W, H);
+      const botLeft = projectLaneX(-1.55, 0, W, H);
+      const botRight = projectLaneX(1.55, 0, W, H);
 
       ctx.fillStyle = '#1e293b';
       ctx.beginPath();
@@ -1172,8 +1294,8 @@ export default function DailyRatRacePage() {
           const z2 = Math.min(1, (seg + e.roadOffset + 0.45) / 10);
           if (z1 >= 1) continue;
           ctx.beginPath();
-          ctx.moveTo(projectLaneX(divLane, z1, W), projectY(z1, H));
-          ctx.lineTo(projectLaneX(divLane, z2, W), projectY(z2, H));
+          ctx.moveTo(projectLaneX(divLane, z1, W, H), projectY(z1, W, H));
+          ctx.lineTo(projectLaneX(divLane, z2, W, H), projectY(z2, W, H));
           ctx.stroke();
         }
       }
@@ -1182,9 +1304,9 @@ export default function DailyRatRacePage() {
       const sorted = [...e.entities].sort((a, b) => b.z - a.z);
       for (const ent of sorted) {
         if (ent.z > 1 || ent.z < -0.05) continue;
-        const x = projectLaneX(ent.lane, ent.z, W);
-        const y = projectY(ent.z, H);
-        const s = projectScale(ent.z);
+        const x = projectLaneX(ent.lane, ent.z, W, H);
+        const y = projectY(ent.z, W, H);
+        const s = projectScale(ent.z, W);
 
         if (ent.kind === 'coin') {
           ctx.save();
@@ -1258,8 +1380,8 @@ export default function DailyRatRacePage() {
       }
 
       // Draw Player Avatar
-      const playerX = projectLaneX(e.lanePos, 0.08, W);
-      const playerGroundY = projectY(0.08, H);
+      const playerX = projectLaneX(e.lanePos, 0.08, W, H);
+      const playerGroundY = projectY(0.08, W, H);
       drawAvatar(playerX, playerGroundY - e.jumpHeight, playerGroundY, e.slideTimer > 0, now);
 
       animId = requestAnimationFrame(drawScene);
@@ -1337,33 +1459,40 @@ export default function DailyRatRacePage() {
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
 
-          {/* Floating Mobile Controls (bottom-right) */}
+          {/* Floating Thumb Controls (split left/right for 19.5:9 mobile screens) */}
           {gameState === 'playing' && (
-            <div className="absolute bottom-4 right-4 flex items-center gap-2 opacity-80 hover:opacity-100 transition">
-              <button
-                onClick={moveLeft}
-                className="px-3 py-2 rounded-xl bg-slate-900/80 border border-white/20 text-xs font-bold cursor-pointer"
-              >
-                ◀
-              </button>
-              <button
-                onClick={triggerJump}
-                className="px-3 py-2 rounded-xl bg-slate-900/80 border border-white/20 text-xs font-bold cursor-pointer"
-              >
-                ▲ Jump
-              </button>
-              <button
-                onClick={triggerSlide}
-                className="px-3 py-2 rounded-xl bg-slate-900/80 border border-white/20 text-xs font-bold cursor-pointer"
-              >
-                ▼ Slide
-              </button>
-              <button
-                onClick={moveRight}
-                className="px-3 py-2 rounded-xl bg-slate-900/80 border border-white/20 text-xs font-bold cursor-pointer"
-              >
-                ▶
-              </button>
+            <div className="absolute bottom-5 left-4 right-4 flex items-center justify-between pointer-events-none">
+              <div className="flex items-center gap-2 pointer-events-auto opacity-85 hover:opacity-100 transition">
+                <button
+                  onClick={moveLeft}
+                  aria-label="Move Left"
+                  className="w-12 h-12 sm:w-11 sm:h-11 rounded-2xl bg-slate-900/80 border border-white/25 text-base font-bold cursor-pointer active:scale-95"
+                >
+                  ◀
+                </button>
+                <button
+                  onClick={moveRight}
+                  aria-label="Move Right"
+                  className="w-12 h-12 sm:w-11 sm:h-11 rounded-2xl bg-slate-900/80 border border-white/25 text-base font-bold cursor-pointer active:scale-95"
+                >
+                  ▶
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 pointer-events-auto opacity-85 hover:opacity-100 transition">
+                <button
+                  onClick={triggerJump}
+                  className="px-4 h-12 sm:h-11 rounded-2xl bg-purple-900/80 border border-purple-300/35 text-xs sm:text-sm font-bold cursor-pointer active:scale-95"
+                >
+                  ▲ Jump
+                </button>
+                <button
+                  onClick={triggerSlide}
+                  className="px-4 h-12 sm:h-11 rounded-2xl bg-amber-900/80 border border-amber-300/35 text-xs sm:text-sm font-bold cursor-pointer active:scale-95"
+                >
+                  ▼ Slide
+                </button>
+              </div>
             </div>
           )}
 
@@ -1464,6 +1593,43 @@ export default function DailyRatRacePage() {
               ) : (
                 <div className="text-xs text-emerald-300 mb-4">✓ Score saved to leaderboard!</div>
               )}
+
+              {/* Share My Score */}
+              <div className="w-full max-w-xl bg-white/5 border border-white/15 rounded-2xl p-3 mb-4">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-purple-300 mb-2">
+                  Share My Score
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    onClick={handleDownloadScoreCard}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 text-xs font-semibold cursor-pointer"
+                  >
+                    📸 Download Score Card
+                  </button>
+                  <button
+                    onClick={handleNativeShare}
+                    className="px-3 py-1.5 rounded-lg bg-purple-500/25 border border-purple-400/40 text-purple-200 hover:bg-purple-500/35 text-xs font-semibold cursor-pointer"
+                  >
+                    {copiedShare ? '✓ Copied!' : '📤 Share / Copy'}
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(getShareText())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 text-xs font-semibold"
+                  >
+                    WhatsApp
+                  </a>
+                  <a
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(getShareText())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 text-xs font-semibold"
+                  >
+                    X / Twitter
+                  </a>
+                </div>
+              </div>
 
               <div className="flex items-center gap-3">
                 <button

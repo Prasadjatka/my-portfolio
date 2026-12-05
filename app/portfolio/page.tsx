@@ -1006,7 +1006,7 @@ export default function Portfolio() {
                 <span className="label">Daily Rat Race</span>
               </div>
               <div className="project-content">
-                <h3>Temple Run–Style Endless Runner</h3>
+                <h3>Comman Man Endless Runner</h3>
                 <p><strong>Java, Spring Boot, HTML5 Canvas, TypeScript</strong></p>
                 <p>Dedicated to every common person&apos;s daily journey.<br />Play as a student, corporate, doctor, chef or hustler dodging bosses, bad neighbours, cancelled trains &amp; overtime while collecting chai, family mithai &amp; small wins.</p>
                 <br />
