@@ -424,6 +424,8 @@ export default function DailyRatRacePage() {
     spawnTimer: 0,
     nextEntityId: 1,
     entities: [] as ActiveEntity[],
+    floatingToastText: '',
+    floatingToastTimer: 0,
     lastFrameTime: 0,
     touchStartX: 0,
     touchStartY: 0,
@@ -540,6 +542,8 @@ export default function DailyRatRacePage() {
     e.skylineOffset = 0;
     e.spawnTimer = 0.45;
     e.entities = [];
+    e.floatingToastText = '';
+    e.floatingToastTimer = 0;
     e.lastFrameTime = performance.now();
 
     setScore(0);
@@ -672,7 +676,7 @@ export default function DailyRatRacePage() {
       return horizonY + (groundY - horizonY) * Math.pow(t, 1.55);
     };
 
-    const projectScale = (z: number) => 0.25 + 1.0 * Math.pow(1 - z, 1.25);
+    const projectScale = (z: number) => 0.34 + 1.25 * Math.pow(1 - z, 1.2);
 
     const drawIndianSkyline = (W: number, horizonY: number, offset: number) => {
       // Warm Indian twilight sunset sky
@@ -752,13 +756,13 @@ export default function DailyRatRacePage() {
     const drawAvatar = (x: number, y: number, groundY: number, isSliding: boolean, now: number) => {
       const e = engineRef.current;
       const prof = selectedProfession;
-      const runBob = e.running && !e.isJumping && !isSliding ? Math.sin(now * 0.02) * 3 : 0;
+      const runBob = e.running && !e.isJumping && !isSliding ? Math.sin(now * 0.02) * 3.5 : 0;
 
       ctx.save();
-      // Shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
       ctx.beginPath();
-      ctx.ellipse(x, groundY + 5, 24, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, groundY + 6, 32, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Relief aura
@@ -766,17 +770,39 @@ export default function DailyRatRacePage() {
         ctx.strokeStyle = '#ec4899';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(x, y - 34, 42, 0, Math.PI * 2);
+        ctx.arc(x, y - 46, 56, 0, Math.PI * 2);
         ctx.stroke();
       } else if (e.shieldActive) {
         ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.arc(x, y - 34, 38, 0, Math.PI * 2);
+        ctx.arc(x, y - 46, 52, 0, Math.PI * 2);
         ctx.stroke();
       }
 
+      // Floating relief toast right above avatar
+      if (e.floatingToastTimer > 0 && e.floatingToastText) {
+        const alpha = Math.min(1, e.floatingToastTimer * 1.4);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '700 14px sans-serif';
+        const tw = ctx.measureText(e.floatingToastText).width + 24;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.beginPath();
+        ctx.roundRect(x - tw / 2, y - 142, tw, 28, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.floatingToastText, x, y - 128);
+        ctx.restore();
+      }
+
       ctx.translate(x, y + runBob);
+      ctx.scale(1.32, 1.32);
 
       if (isSliding) {
         ctx.fillStyle = prof.topColor;
@@ -791,23 +817,37 @@ export default function DailyRatRacePage() {
         return;
       }
 
-      // Legs
+      // Legs + Shoes
       const legSwing = e.running && !e.isJumping ? Math.sin(now * 0.024) * 9 : 0;
       ctx.strokeStyle = prof.pantsColor;
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 7.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-6, -20);
-      ctx.lineTo(-8 + legSwing, 0);
+      ctx.lineTo(-8 + legSwing, -2);
       ctx.moveTo(6, -20);
-      ctx.lineTo(8 - legSwing, 0);
+      ctx.lineTo(8 - legSwing, -2);
       ctx.stroke();
 
-      // Torso / Outfit
+      // Shoes
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(-8 + legSwing, 0, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(8 - legSwing, 0, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Torso / Outfit with subtle shading
       ctx.fillStyle = prof.topColor;
       ctx.beginPath();
       ctx.roundRect(-15, -52, 30, 34, 8);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Belt
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-14, -22, 28, 3.5);
 
       // Profession-specific outfit details
       if (prof.id === 'corporate') {
@@ -976,6 +1016,7 @@ export default function DailyRatRacePage() {
         if (e.invincibleTimer > 0) e.invincibleTimer = Math.max(0, e.invincibleTimer - dt);
         if (e.doubleCoinTimer > 0) e.doubleCoinTimer = Math.max(0, e.doubleCoinTimer - dt);
         if (e.chillTimer > 0) e.chillTimer = Math.max(0, e.chillTimer - dt);
+        if (e.floatingToastTimer > 0) e.floatingToastTimer = Math.max(0, e.floatingToastTimer - dt);
 
         if (e.invincibleTimer === 0 && e.doubleCoinTimer === 0 && e.chillTimer === 0 && !e.shieldActive) {
           setActiveReliefBanner('');
@@ -1003,36 +1044,45 @@ export default function DailyRatRacePage() {
 
               if (r.kind === 'chai') {
                 e.shieldActive = true;
+                e.floatingToastText = '☕ Cutting Chai Shield!';
                 setActiveReliefBanner('☕ Cutting Chai Shield Active!');
               } else if (r.kind === 'kiss') {
                 e.bonusPoints += 200;
                 e.shieldActive = true;
+                e.floatingToastText = "😘 Partner's Kiss! +200 & Shield";
                 setActiveReliefBanner("😘 Partner's Kiss! +200 & Love Shield");
               } else if (r.kind === 'mithai') {
                 e.bonusPoints += 180;
                 e.invincibleTimer = 5.0;
+                e.floatingToastText = "🍬 Grandparents' Mithai! Blessing";
                 setActiveReliefBanner("🍬 Grandparents' Mithai! Blessing Shield");
               } else if (r.kind === 'lottery') {
                 e.bonusPoints += 500;
                 e.doubleCoinTimer = 6.0;
+                e.floatingToastText = '🎟️ Lottery Win! +500 & 2× Coins';
                 setActiveReliefBanner('🎟️ Lottery Win! +500 & 2× Coins');
               } else if (r.kind === 'car') {
                 e.bonusPoints += 250;
                 e.invincibleTimer = 5.0;
+                e.floatingToastText = '🚗 New Car Turbo! Invincible';
                 setActiveReliefBanner('🚗 New Car Turbo! +250 & Invincible');
               } else if (r.kind === 'salary') {
                 e.bonusPoints += 150;
                 e.doubleCoinTimer = 6.0;
+                e.floatingToastText = '💰 Salary Credited! 2× Coins';
                 setActiveReliefBanner('💰 Salary Credited! +150 & 2× Coins');
               } else if (r.kind === 'weekend') {
                 e.bonusPoints += 100;
                 e.chillTimer = 5.0;
+                e.floatingToastText = '🌴 Long Weekend Chill Mode!';
                 setActiveReliefBanner('🌴 Long Weekend Chill Mode!');
               } else if (r.kind === 'festive') {
                 e.bonusPoints += 200;
                 e.invincibleTimer = 4.0;
+                e.floatingToastText = '🪔 Festive Bonus! Invincible!';
                 setActiveReliefBanner('🪔 Festive Bonus! Invincible!');
               }
+              e.floatingToastTimer = 2.4;
               continue;
             }
             if (ent.kind === 'obstacle' && ent.obstacle) {
@@ -1154,50 +1204,55 @@ export default function DailyRatRacePage() {
           ctx.restore();
         } else if (ent.kind === 'relief' && ent.relief) {
           ctx.save();
-          ctx.translate(x, y - 28 * s);
-          ctx.fillStyle = `${ent.relief.colorHex}44`;
+          ctx.translate(x, y - 34 * s);
+          ctx.fillStyle = `${ent.relief.colorHex}55`;
           ctx.beginPath();
-          ctx.arc(0, 0, 22 * s, 0, Math.PI * 2);
+          ctx.arc(0, 0, 28 * s, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = ent.relief.colorHex;
-          ctx.lineWidth = 2 * s;
+          ctx.lineWidth = 2.5 * s;
           ctx.stroke();
-          ctx.font = `${Math.max(12, Math.round(24 * s))}px sans-serif`;
+          ctx.font = `${Math.max(14, Math.round(30 * s))}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(ent.relief.emoji, 0, 0);
 
-          // Relief name tag
-          if (s > 0.42) {
+          // Relief name tag with pill backdrop
+          if (s > 0.45) {
+            ctx.font = `700 ${Math.max(10, Math.round(13 * s))}px sans-serif`;
+            const labelW = ctx.measureText(ent.relief.title).width + 14 * s;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+            ctx.beginPath();
+            ctx.roundRect(-labelW / 2, -46 * s, labelW, 18 * s, 8 * s);
+            ctx.fill();
             ctx.fillStyle = '#fef08a';
-            ctx.font = `700 ${Math.max(9, Math.round(11 * s))}px sans-serif`;
-            ctx.fillText(ent.relief.title, 0, -28 * s);
+            ctx.fillText(ent.relief.title, 0, -37 * s);
           }
           ctx.restore();
         } else if (ent.kind === 'obstacle' && ent.obstacle) {
           const obs = ent.obstacle;
-          const bwObs = 84 * s;
-          const bhObs = obs.requiredAction === 'SLIDE' ? 42 * s : 60 * s;
-          const hoverOffset = obs.requiredAction === 'SLIDE' ? 48 * s : 0;
+          const bwObs = 104 * s;
+          const bhObs = obs.requiredAction === 'SLIDE' ? 54 * s : 76 * s;
+          const hoverOffset = obs.requiredAction === 'SLIDE' ? 54 * s : 0;
 
           ctx.save();
           ctx.translate(x, y - hoverOffset);
           ctx.fillStyle = obs.colorHex;
           ctx.beginPath();
-          ctx.roundRect(-bwObs / 2, -bhObs, bwObs, bhObs, 10 * s);
+          ctx.roundRect(-bwObs / 2, -bhObs, bwObs, bhObs, 12 * s);
           ctx.fill();
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2 * s;
+          ctx.lineWidth = 2.5 * s;
           ctx.stroke();
 
-          ctx.font = `${Math.max(12, Math.round(22 * s))}px sans-serif`;
+          ctx.font = `${Math.max(15, Math.round(30 * s))}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(obs.emoji, 0, -bhObs * 0.62);
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = `700 ${Math.max(8, Math.round(10 * s))}px sans-serif`;
-          ctx.fillText(obs.title.slice(0, 16), 0, -bhObs * 0.24);
+          ctx.font = `800 ${Math.max(10, Math.round(13 * s))}px sans-serif`;
+          ctx.fillText(obs.title.slice(0, 18), 0, -bhObs * 0.22);
           ctx.restore();
         }
       }
@@ -1314,15 +1369,45 @@ export default function DailyRatRacePage() {
 
           {/* Game Over Overlay */}
           {gameState === 'gameover' && (
-            <div className="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center overflow-y-auto">
-              <div className="text-3xl mb-1">😵</div>
+            <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 text-center overflow-y-auto">
+              {/* Survived Avatar & Praise Badge */}
+              <div className="flex items-center gap-3 bg-gradient-to-r from-amber-500/20 via-pink-500/20 to-purple-500/20 border border-amber-300/40 rounded-2xl px-4 py-2.5 mb-3">
+                <span className="text-3xl">{gender === 'man' ? '👨' : '👩'}</span>
+                <span className="text-3xl">{selectedProfession.emoji}</span>
+                <div className="text-left">
+                  <div className="text-[11px] uppercase tracking-wider text-amber-300 font-bold">
+                    {score >= 1200
+                      ? '🏆 Unstoppable Legend'
+                      : score >= 600
+                        ? '🔥 Metro Hustler'
+                        : '💪 Everyday Hero'}
+                  </div>
+                  <div className="text-sm font-bold text-white">
+                    {selectedProfession.title} Survived {stressorsDodged} Stressors!
+                  </div>
+                </div>
+              </div>
+
               <h2 className="text-2xl sm:text-3xl font-extrabold text-pink-300 mb-1">Rat Race Over!</h2>
               <p className="text-sm sm:text-base text-amber-200 font-medium mb-3 max-w-lg">{defeatedBy}</p>
-              <div className="text-xs sm:text-sm text-slate-300 mb-4">
-                Score: <strong className="text-white">{score}</strong> • Distance:{' '}
-                <strong className="text-white">{distance}m</strong> • Salary:{' '}
-                <strong className="text-white">{coins}₹</strong> • Stressors Survived:{' '}
-                <strong className="text-emerald-300">{stressorsDodged}</strong>
+
+              <div className="grid grid-cols-4 gap-2 w-full max-w-xl mb-4">
+                <div className="bg-white/5 border border-white/10 rounded-xl py-2 px-2">
+                  <div className="text-[10px] uppercase text-slate-400">Score</div>
+                  <div className="text-base font-extrabold text-amber-300">{score}</div>
+                </div>
+                <div className="bg-white/5 border border-white/10 rounded-xl py-2 px-2">
+                  <div className="text-[10px] uppercase text-slate-400">Distance</div>
+                  <div className="text-base font-extrabold text-sky-300">{distance}m</div>
+                </div>
+                <div className="bg-white/5 border border-white/10 rounded-xl py-2 px-2">
+                  <div className="text-[10px] uppercase text-slate-400">Salary</div>
+                  <div className="text-base font-extrabold text-emerald-300">{coins}₹</div>
+                </div>
+                <div className="bg-white/5 border border-white/10 rounded-xl py-2 px-2">
+                  <div className="text-[10px] uppercase text-slate-400">Dodged</div>
+                  <div className="text-base font-extrabold text-pink-300">{stressorsDodged}</div>
+                </div>
               </div>
 
               {/* Reliefs Earned vs Stressors Faced Summary */}
@@ -1487,14 +1572,25 @@ export default function DailyRatRacePage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
-            <div className="text-xs text-slate-300">
-              Controls: <kbd className="px-1.5 py-0.5 bg-white/10 rounded">←</kbd>{' '}
-              <kbd className="px-1.5 py-0.5 bg-white/10 rounded">→</kbd> / <kbd className="px-1.5 py-0.5 bg-white/10 rounded">A</kbd>{' '}
-              <kbd className="px-1.5 py-0.5 bg-white/10 rounded">D</kbd> Switch Lane •{' '}
-              <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↑</kbd> /{' '}
-              <kbd className="px-1.5 py-0.5 bg-white/10 rounded">Space</kbd> Jump •{' '}
-              <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↓</kbd> Slide •{' '}
-              <kbd className="px-1.5 py-0.5 bg-white/10 rounded">Esc</kbd> Lobby
+            <div>
+              {/* Desktop Keyboard Tutorial */}
+              <div className="hidden sm:block text-xs text-slate-300">
+                Controls: <kbd className="px-1.5 py-0.5 bg-white/10 rounded">←</kbd>{' '}
+                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">→</kbd> / <kbd className="px-1.5 py-0.5 bg-white/10 rounded">A</kbd>{' '}
+                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">D</kbd> Switch Lane •{' '}
+                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↑</kbd> /{' '}
+                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">Space</kbd> Jump •{' '}
+                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↓</kbd> Slide •{' '}
+                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">Esc</kbd> Lobby
+              </div>
+
+              {/* Mobile Touch Tutorial */}
+              <div className="sm:hidden bg-amber-500/10 border border-amber-400/30 rounded-xl p-3 text-xs text-amber-100 space-y-1">
+                <div className="font-bold text-amber-300">📱 Mobile Touch Controls</div>
+                <div>• <strong>Swipe Left / Right</strong> to switch lanes</div>
+                <div>• <strong>Swipe Up</strong> to Jump • <strong>Swipe Down</strong> to Slide</div>
+                <div>• Or tap the on-screen ◀ ▲ ▼ ▶ buttons!</div>
+              </div>
             </div>
 
             <button
