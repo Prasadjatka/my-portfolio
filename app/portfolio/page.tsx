@@ -999,7 +999,24 @@ export default function Portfolio() {
               </div>
             </div>
 
-            {/* Project 11 */}
+            {/* Project 11 (Second Last) */}
+            <div className="project-card glass">
+              <div className="project-image">
+                <span className="proj-emoji">🏃</span>
+                <span className="label">Daily Rat Race</span>
+              </div>
+              <div className="project-content">
+                <h3>Temple Run–Style Endless Runner</h3>
+                <p><strong>Java, Spring Boot, HTML5 Canvas, TypeScript</strong></p>
+                <p>Endless 3-lane runner game.<br />Dodge daily common-man obstacles like Angry Boss, Inflation &amp; Disasters.<br />Powered by a Spring Boot REST API &amp; leaderboard.</p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <a href="/portfolio/projects/game/daily-rat-race" className="btn-links">Play the Game</a>
+                </div>
+              </div>
+            </div>
+
+            {/* Project 12 */}
             <div className="project-card glass">
               <div className="project-image">
                 <span className="proj-emoji">🎮</span>
