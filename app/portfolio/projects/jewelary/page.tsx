@@ -1,9 +1,98 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+
+interface JewelryPiece {
+  id: string;
+  name: string;
+  specs: string;
+  certification: string;
+  price: number;
+  image: string;
+  description: string;
+}
+
+const LUXORA_PIECES: JewelryPiece[] = [
+  {
+    id: 'diamond-royale',
+    name: 'Diamond Royale',
+    specs: '18K White Gold • 2.4 ct VVS1',
+    certification: 'GIA Certified',
+    price: 4800,
+    image: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?q=80&w=1200&auto=format&fit=crop',
+    description: 'Elegant diamond necklaces crafted with precision and luxurious brilliance.',
+  },
+  {
+    id: 'emerald-essence',
+    name: 'Emerald Essence',
+    specs: '22K Yellow Gold • 1.8 ct Zambian Emerald',
+    certification: 'IGI Certified',
+    price: 3250,
+    image: 'https://www.valltasy.com/wp-content/uploads/2019/11/rainbow-multi-gemstone-necklace-in-gold-filled-precious-drop-necklace-ef004a9dcaed-2085519536-1250x938.jpg',
+    description: 'Premium emerald gemstone rings inspired by timeless royalty.',
+  },
+  {
+    id: 'golden-aura',
+    name: 'Golden Aura',
+    specs: '22K Hallmarked Gold • Hand-Filigree',
+    certification: 'BIS Hallmarked',
+    price: 5600,
+    image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=80&w=1200&auto=format&fit=crop',
+    description: 'Exclusive handcrafted gold jewelry with a modern luxury finish.',
+  },
+];
 
 export default function LuxoraJewelry() {
   const glowRef = useRef<HTMLDivElement>(null);
+  const [bag, setBag] = useState<Record<string, number>>({});
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [giftNote, setGiftNote] = useState('');
+  const [orderAck, setOrderAck] = useState<{
+    orderId: string;
+    total: number;
+    count: number;
+    clientName: string;
+  } | null>(null);
+
+  const [conciergeName, setConciergeName] = useState('');
+  const [conciergeEmail, setConciergeEmail] = useState('');
+  const [conciergeMessage, setConciergeMessage] = useState('');
+  const [conciergeAck, setConciergeAck] = useState(false);
+
+  const addToBag = (id: string) => {
+    setOrderAck(null);
+    setBag((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+  };
+
+  const bagItems = LUXORA_PIECES.filter((p) => (bag[p.id] || 0) > 0);
+  const bagCount = bagItems.reduce((sum, p) => sum + (bag[p.id] || 0), 0);
+  const bagTotal = bagItems.reduce((sum, p) => sum + p.price * (bag[p.id] || 0), 0);
+
+  const handlePlaceOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (bagCount === 0) return;
+    const orderId = `LUX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    setOrderAck({
+      orderId,
+      total: bagTotal,
+      count: bagCount,
+      clientName: clientName.trim() || 'Esteemed Collector',
+    });
+    setBag({});
+    setClientName('');
+    setClientEmail('');
+    setGiftNote('');
+  };
+
+  const handleConciergeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!conciergeName.trim() || !conciergeEmail.trim()) return;
+    setConciergeAck(true);
+    setConciergeName('');
+    setConciergeEmail('');
+    setConciergeMessage('');
+  };
 
   useEffect(() => {
     // 1. Mouse Move Glow Effect
@@ -104,6 +193,7 @@ export default function LuxoraJewelry() {
           <li><a href="#collections">Collections</a></li>
           <li><a href="#story">Our Story</a></li>
           <li><a href="#reviews">Reviews</a></li>
+          <li><a href="#contact">Concierge</a></li>
         </ul>
       </nav>
 
@@ -128,39 +218,126 @@ export default function LuxoraJewelry() {
         </div>
 
         <div className="collection-grid">
-          {/* Card 1 */}
-          <div className="card reveal-active">
-            <div className="shine" />
-            <img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?q=80&w=1200&auto=format&fit=crop" alt="Diamond Royale" />
-            <div className="card-content">
-              <h3>Diamond Royale</h3>
-              <p>Elegant diamond necklaces crafted with precision and luxurious brilliance.</p>
-              <div className="price">$4,800</div>
+          {LUXORA_PIECES.map((piece) => (
+            <div className="card reveal-active" key={piece.id}>
+              <div className="shine" />
+              <img src={piece.image} alt={piece.name} />
+              <div className="card-content">
+                <div style={{ fontSize: '0.78rem', letterSpacing: '0.06em', color: '#eab308', marginBottom: '6px', textTransform: 'uppercase' }}>
+                  {piece.specs} • {piece.certification}
+                </div>
+                <h3>{piece.name}</h3>
+                <p>{piece.description}</p>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px' }}>
+                  <div className="price" style={{ marginTop: 0 }}>${piece.price.toLocaleString()}</div>
+                  <button
+                    type="button"
+                    onClick={() => addToBag(piece.id)}
+                    className="btn"
+                    style={{ padding: '9px 18px', fontSize: '0.85rem', border: 'none', cursor: 'pointer' }}
+                  >
+                    {bag[piece.id] ? `In Bag (${bag[piece.id]})` : 'Acquire Piece'}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-
-          {/* Card 2 */}
-          <div className="card reveal-active">
-            <div className="shine" />
-            <img src="https://www.valltasy.com/wp-content/uploads/2019/11/rainbow-multi-gemstone-necklace-in-gold-filled-precious-drop-necklace-ef004a9dcaed-2085519536-1250x938.jpg" alt="Emerald Essence" />
-            <div className="card-content">
-              <h3>Emerald Essence</h3>
-              <p>Premium emerald gemstone rings inspired by timeless royalty.</p>
-              <div className="price">$3,250</div>
-            </div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="card reveal-active">
-            <div className="shine" />
-            <img src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=80&w=1200&auto=format&fit=crop" alt="Golden Aura" />
-            <div className="card-content">
-              <h3>Golden Aura</h3>
-              <p>Exclusive handcrafted gold jewelry with a modern luxury finish.</p>
-              <div className="price">$5,600</div>
-            </div>
-          </div>
+          ))}
         </div>
+
+        {/* Interactive Luxury Bag & Order Acknowledgement */}
+        {(bagCount > 0 || orderAck) && (
+          <div
+            style={{
+              marginTop: '40px',
+              background: 'rgba(15, 23, 42, 0.85)',
+              border: '1px solid rgba(234, 179, 8, 0.35)',
+              borderRadius: '20px',
+              padding: '28px',
+              color: '#f8fafc',
+            }}
+          >
+            {orderAck ? (
+              <div style={{ textAlign: 'center', padding: '10px 0' }}>
+                <div style={{ fontSize: '2.2rem', marginBottom: '8px' }}>💎✨</div>
+                <h3 style={{ fontSize: '1.5rem', color: '#fde047', marginBottom: '8px' }}>
+                  Acquisition Confirmed, {orderAck.clientName}
+                </h3>
+                <p style={{ color: '#cbd5e1', marginBottom: '10px' }}>
+                  Boutique Order ID: <strong>{orderAck.orderId}</strong> • {orderAck.count} Piece(s) • Total:{' '}
+                  <strong>${orderAck.total.toLocaleString()}</strong>
+                </p>
+                <p style={{ fontSize: '0.9rem', color: '#86efac', marginBottom: '16px' }}>
+                  Your GIA/IGI certificate dossier &amp; insured armored-courier schedule have been dispatched.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setOrderAck(null)}
+                  className="btn"
+                  style={{ cursor: 'pointer', border: 'none' }}
+                >
+                  Continue Exploring
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePlaceOrder}>
+                <h3 style={{ fontSize: '1.3rem', color: '#fde047', marginBottom: '14px' }}>
+                  Private Acquisition Bag ({bagCount} {bagCount === 1 ? 'Piece' : 'Pieces'}) — ${bagTotal.toLocaleString()}
+                </h3>
+                <div style={{ display: 'grid', gap: '10px', marginBottom: '18px' }}>
+                  {bagItems.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        background: 'rgba(255,255,255,0.06)',
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                      }}
+                    >
+                      <div>
+                        <strong>{item.name}</strong>{' '}
+                        <span style={{ fontSize: '0.82rem', color: '#94a3b8' }}>({item.specs})</span>
+                      </div>
+                      <span style={{ fontWeight: 600, color: '#fde047' }}>
+                        {bag[item.id]} × ${item.price.toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Collector Full Name"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.07)', color: '#fff' }}
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Private Email"
+                    value={clientEmail}
+                    onChange={(e) => setClientEmail(e.target.value)}
+                    style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.07)', color: '#fff' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Engraving / Ring Size / Gift Note (Optional)"
+                    value={giftNote}
+                    onChange={(e) => setGiftNote(e.target.value)}
+                    style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.07)', color: '#fff' }}
+                  />
+                </div>
+                <button type="submit" className="btn" style={{ border: 'none', cursor: 'pointer' }}>
+                  Confirm Acquisition (${bagTotal.toLocaleString()})
+                </button>
+              </form>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Our Story Section */}
@@ -203,6 +380,83 @@ export default function LuxoraJewelry() {
           <div className="testimonial">
             <p>“Elegant design, smooth interactions, and world-class presentation.”</p>
             <h4>— Isabella Moore</h4>
+          </div>
+        </div>
+      </section>
+
+      {/* Private Concierge & Contact Section */}
+      <section className="section" id="contact">
+        <div className="section-title">
+          <h2>Private Concierge</h2>
+          <p>Book a private viewing or bespoke commission with our master jewelers.</p>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '28px',
+            background: 'rgba(15, 23, 42, 0.72)',
+            border: '1px solid rgba(255,255,255,0.12)',
+            borderRadius: '20px',
+            padding: '32px',
+          }}
+        >
+          <div style={{ lineHeight: 1.9, color: '#cbd5e1', fontSize: '0.95rem' }}>
+            <h3 style={{ color: '#fde047', fontSize: '1.25rem', marginBottom: '12px' }}>LUXORA Flagship Salon</h3>
+            <div><strong>Boutique:</strong> 420 Fifth Avenue, Suite 18B, New York &amp; Kala Ghoda, Mumbai</div>
+            <div><strong>Private Line:</strong> +1 (212) 555-0194 / +91 22 4000 8899</div>
+            <div><strong>Concierge Email:</strong> concierge@luxorajewels.com</div>
+            <div><strong>Hours:</strong> Mon – Sat, 10:30 AM – 7:30 PM (By Appointment)</div>
+          </div>
+
+          <div>
+            {conciergeAck ? (
+              <div style={{ background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '14px', padding: '22px', textAlign: 'center' }}>
+                <h3 style={{ color: '#6ee7b7', marginBottom: '6px' }}>Concierge Request Confirmed 💎</h3>
+                <p style={{ color: '#d1fae5', fontSize: '0.9rem', marginBottom: '14px' }}>
+                  Our Senior Gemologist will contact you within 4 hours to arrange your private viewing.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setConciergeAck(false)}
+                  className="btn"
+                  style={{ cursor: 'pointer', border: 'none' }}
+                >
+                  New Inquiry
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleConciergeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name"
+                  value={conciergeName}
+                  onChange={(e) => setConciergeName(e.target.value)}
+                  style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.07)', color: '#fff' }}
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Email Address"
+                  value={conciergeEmail}
+                  onChange={(e) => setConciergeEmail(e.target.value)}
+                  style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.07)', color: '#fff' }}
+                />
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Preferred piece, bespoke request, or viewing date"
+                  value={conciergeMessage}
+                  onChange={(e) => setConciergeMessage(e.target.value)}
+                  style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.07)', color: '#fff' }}
+                />
+                <button type="submit" className="btn" style={{ border: 'none', cursor: 'pointer' }}>
+                  Request Private Viewing
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </section>

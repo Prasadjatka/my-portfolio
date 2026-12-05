@@ -9,8 +9,118 @@ interface GlowPosition {
   y: number;
 }
 
+interface MangoProduct {
+  id: string;
+  name: string;
+  origin: string;
+  weight: string;
+  flavorNote: string;
+  price: number;
+  image: string;
+  description: string;
+}
+
+const MANGO_PRODUCTS: MangoProduct[] = [
+  {
+    id: 'alphonso',
+    name: 'Alphonso Mango',
+    origin: 'Ratnagiri GI-Tagged',
+    weight: '3 kg Box (~12 pcs)',
+    flavorNote: 'Saffron-sweet, fiberless',
+    price: 799,
+    image:
+      'https://th.bing.com/th/id/R.6d1d315a35b6767ce31068452bef9508?rik=flwnTKSqTLb5KA&riu=http%3a%2f%2fwww.pngall.com%2fwp-content%2fuploads%2f2016%2f04%2fMango-PNG-File.png&ehk=yYnSKpdWr4VoCI7W7HPMpR0ZyxTQjMpphaHwrWpvAFo%3d&risl=&pid=ImgRaw&r=0',
+    description:
+      'Rich aroma, creamy texture, and naturally sweet flavor loved across India.',
+  },
+  {
+    id: 'kesar',
+    name: 'Kesar Mango',
+    origin: 'Gir Foothills, Gujarat',
+    weight: '3 kg Box (~14 pcs)',
+    flavorNote: 'Honeyed, vibrant pulp',
+    price: 699,
+    image:
+      'https://png.pngtree.com/png-vector/20240528/ourmid/pngtree-mango-splash-png-image_12517966.png',
+    description:
+      'Bright saffron-colored mangoes with juicy pulp and premium sweetness.',
+  },
+  {
+    id: 'dasheri',
+    name: 'Dasheri Mango',
+    origin: 'Malihabad Orchards',
+    weight: '3 kg Box (~15 pcs)',
+    flavorNote: 'Floral, silky & aromatic',
+    price: 599,
+    image: 'https://www.pngplay.com/wp-content/uploads/6/Organic-Mango-PNG.png',
+    description:
+      'Soft textured mangoes with refreshing flavor and smooth sweetness.',
+  },
+];
+
 export default function MangoAura() {
   const [glowPos, setGlowPos] = useState<GlowPosition>({ x: -1000, y: -1000 });
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [orderAck, setOrderAck] = useState<{
+    orderId: string;
+    total: number;
+    itemsCount: number;
+    customerName: string;
+  } | null>(null);
+
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactAck, setContactAck] = useState(false);
+
+  const addToCart = (id: string) => {
+    setOrderAck(null);
+    setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+  };
+
+  const updateQty = (id: string, delta: number) => {
+    setCart((prev) => {
+      const next = (prev[id] || 0) + delta;
+      if (next <= 0) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      return { ...prev, [id]: next };
+    });
+  };
+
+  const cartItems = MANGO_PRODUCTS.filter((p) => (cart[p.id] || 0) > 0);
+  const cartTotal = cartItems.reduce((sum, p) => sum + p.price * (cart[p.id] || 0), 0);
+  const totalBoxes = cartItems.reduce((sum, p) => sum + (cart[p.id] || 0), 0);
+
+  const handlePlaceOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (totalBoxes === 0) return;
+    const orderId = `MA-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    setOrderAck({
+      orderId,
+      total: cartTotal,
+      itemsCount: totalBoxes,
+      customerName: customerName.trim() || 'Valued Customer',
+    });
+    setCart({});
+    setCustomerName('');
+    setCustomerPhone('');
+    setDeliveryAddress('');
+  };
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactEmail.trim()) return;
+    setContactAck(true);
+    setContactName('');
+    setContactEmail('');
+    setContactMessage('');
+  };
 
   useEffect(() => {
     const handleMouseMove = (e: globalThis.MouseEvent) => {
@@ -76,42 +186,149 @@ export default function MangoAura() {
         </div>
 
         <div className="order-grid">
-          {/* Card 1 */}
-          <div className="order-card">
-            <div className="card-image">
-              <img src="https://th.bing.com/th/id/R.6d1d315a35b6767ce31068452bef9508?rik=flwnTKSqTLb5KA&riu=http%3a%2f%2fwww.pngall.com%2fwp-content%2fuploads%2f2016%2f04%2fMango-PNG-File.png&ehk=yYnSKpdWr4VoCI7W7HPMpR0ZyxTQjMpphaHwrWpvAFo%3d&risl=&pid=ImgRaw&r=0" alt="Alphonso Mango" />
+          {MANGO_PRODUCTS.map((product) => (
+            <div className="order-card" key={product.id}>
+              <div className="card-image">
+                <img src={product.image} alt={product.name} />
+              </div>
+              <div className="card-content">
+                <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#d97706', marginBottom: '4px' }}>
+                  {product.origin} • {product.weight}
+                </div>
+                <h3>{product.name}</h3>
+                <p>{product.description}</p>
+                <p style={{ fontSize: '0.82rem', color: '#92400e', marginTop: '6px' }}>
+                  <strong>Flavor:</strong> {product.flavorNote} • 100% Carbide-Free
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '14px' }}>
+                  <div className="price" style={{ marginTop: 0 }}>₹{product.price} / Box</div>
+                  <button
+                    type="button"
+                    onClick={() => addToCart(product.id)}
+                    className="btn primary"
+                    style={{ padding: '9px 18px', fontSize: '0.88rem', border: 'none', cursor: 'pointer' }}
+                  >
+                    {cart[product.id] ? `Add More (${cart[product.id]})` : 'Add to Box'}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="card-content">
-              <h3>Alphonso Mango</h3>
-              <p>Rich aroma, creamy texture, and naturally sweet flavor loved across India.</p>
-              <div className="price">₹799 / Box</div>
-            </div>
-          </div>
-
-          {/* Card 2 */}
-          <div className="order-card">
-            <div className="card-image">
-              <img src="https://png.pngtree.com/png-vector/20240528/ourmid/pngtree-mango-splash-png-image_12517966.png" alt="Kesar Mango" />
-            </div>
-            <div className="card-content">
-              <h3>Kesar Mango</h3>
-              <p>Bright saffron-colored mangoes with juicy pulp and premium sweetness.</p>
-              <div className="price">₹699 / Box</div>
-            </div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="order-card">
-            <div className="card-image">
-              <img src="https://www.pngplay.com/wp-content/uploads/6/Organic-Mango-PNG.png" alt="Dasheri Mango" />
-            </div>
-            <div className="card-content">
-              <h3>Dasheri Mango</h3>
-              <p>Soft textured mangoes with refreshing flavor and smooth sweetness.</p>
-              <div className="price">₹599 / Box</div>
-            </div>
-          </div>
+          ))}
         </div>
+
+        {/* Interactive Order Summary & Dynamic Acknowledgement */}
+        {(totalBoxes > 0 || orderAck) && (
+          <div
+            style={{
+              marginTop: '36px',
+              background: 'rgba(255, 255, 255, 0.9)',
+              borderRadius: '22px',
+              padding: '28px',
+              boxShadow: '0 14px 36px rgba(245, 158, 11, 0.16)',
+              border: '1px solid rgba(245, 158, 11, 0.28)',
+            }}
+          >
+            {orderAck ? (
+              <div style={{ textAlign: 'center', padding: '12px 0' }}>
+                <div style={{ fontSize: '2.2rem', marginBottom: '8px' }}>🥭✅</div>
+                <h3 style={{ fontSize: '1.5rem', color: '#92400e', marginBottom: '6px' }}>
+                  Order Confirmed, {orderAck.customerName}!
+                </h3>
+                <p style={{ color: '#475569', marginBottom: '12px' }}>
+                  Order ID: <strong>{orderAck.orderId}</strong> • {orderAck.itemsCount} Box(es) • Total:{' '}
+                  <strong>₹{orderAck.total}</strong>
+                </p>
+                <p style={{ fontSize: '0.9rem', color: '#059669', fontWeight: 500, marginBottom: '16px' }}>
+                  Your farm-fresh mangoes will be harvested &amp; dispatched within 24 hours.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setOrderAck(null)}
+                  className="btn secondary"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Place Another Order
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePlaceOrder}>
+                <h3 style={{ fontSize: '1.3rem', color: '#78350f', marginBottom: '14px' }}>
+                  Your Mango Box ({totalBoxes} {totalBoxes === 1 ? 'Box' : 'Boxes'}) — ₹{cartTotal}
+                </h3>
+                <div style={{ display: 'grid', gap: '10px', marginBottom: '18px' }}>
+                  {cartItems.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        background: '#fffbeb',
+                        padding: '10px 14px',
+                        borderRadius: '12px',
+                      }}
+                    >
+                      <div>
+                        <strong>{item.name}</strong>{' '}
+                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>({item.weight})</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <button
+                          type="button"
+                          onClick={() => updateQty(item.id, -1)}
+                          style={{ width: '28px', height: '28px', borderRadius: '8px', border: '1px solid #d97706', background: '#fff', cursor: 'pointer' }}
+                        >
+                          -
+                        </button>
+                        <strong>{cart[item.id]}</strong>
+                        <button
+                          type="button"
+                          onClick={() => updateQty(item.id, 1)}
+                          style={{ width: '28px', height: '28px', borderRadius: '8px', border: '1px solid #d97706', background: '#fff', cursor: 'pointer' }}
+                        >
+                          +
+                        </button>
+                        <span style={{ minWidth: '70px', textAlign: 'right', fontWeight: 600 }}>
+                          ₹{item.price * cart[item.id]}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                  <input
+                    className="input"
+                    type="text"
+                    required
+                    placeholder="Full Name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                  />
+                  <input
+                    className="input"
+                    type="tel"
+                    required
+                    placeholder="Phone Number"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                  />
+                  <input
+                    className="input"
+                    type="text"
+                    required
+                    placeholder="Delivery City & Address"
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                  />
+                </div>
+                <button type="submit" className="submit-btn">
+                  Confirm &amp; Place Order (₹{cartTotal})
+                </button>
+              </form>
+            )}
+          </div>
+        )}
       </section>
 
       {/* CONTACT SECTION */}
@@ -120,16 +337,62 @@ export default function MangoAura() {
           <div className="contact-left">
             <h2>Get In Touch</h2>
             <p>
-              Want bulk orders or daily deliveries?
+              Want bulk orders, corporate gifting, or daily deliveries?
               Reach out to us and enjoy farm-fresh mangoes delivered with care.
             </p>
+            <div style={{ marginTop: '20px', fontSize: '0.92rem', lineHeight: 1.8, color: '#475569' }}>
+              <div><strong>Orchard HQ:</strong> Ratnagiri &amp; Pune Distribution Hub, MH</div>
+              <div><strong>Phone:</strong> +91 98765 43210</div>
+              <div><strong>Email:</strong> orders@mangoaura.in</div>
+              <div><strong>Delivery Hours:</strong> Daily, 7:00 AM – 9:00 PM</div>
+            </div>
           </div>
 
           <div className="contact-right">
-            <input className="input" type="text" placeholder="Your Name" />
-            <input className="input" type="email" placeholder="Email Address" />
-            <textarea className="input" rows={5} placeholder="Message"></textarea>
-            <button className="submit-btn">Send Message</button>
+            {contactAck ? (
+              <div style={{ background: '#ecfdf5', border: '1px solid #6ee7b7', borderRadius: '14px', padding: '20px', textAlign: 'center' }}>
+                <h3 style={{ color: '#065f46', marginBottom: '6px' }}>Message Received! 🥭</h3>
+                <p style={{ color: '#047857', fontSize: '0.92rem', marginBottom: '12px' }}>
+                  Thank you for reaching out to MangoAura. Our farm team will reply within 2 hours.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setContactAck(false)}
+                  className="btn secondary"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Send Another Message
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleContactSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <input
+                  className="input"
+                  type="text"
+                  required
+                  placeholder="Your Name"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                />
+                <input
+                  className="input"
+                  type="email"
+                  required
+                  placeholder="Email Address"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                />
+                <textarea
+                  className="input"
+                  rows={4}
+                  required
+                  placeholder="Message (e.g. bulk box inquiry, corporate gifting)"
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                ></textarea>
+                <button type="submit" className="submit-btn">Send Message</button>
+              </form>
+            )}
           </div>
         </div>
       </section>
