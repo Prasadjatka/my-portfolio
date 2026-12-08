@@ -69,10 +69,10 @@ export default function ProfilesTab({ onSignOut, isMobile, user }: ProfilesTabPr
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    padding: "20px",
+    padding: isMobile ? "16px" : "28px",
     paddingBottom: "100px",
-    fontFamily: "Arial, sans-serif",
-    gap: "15px",
+    fontFamily: "var(--font-geist-sans), Inter, system-ui, sans-serif",
+    gap: "14px",
     boxSizing: "border-box",
     background: "transparent",
   };
@@ -83,10 +83,12 @@ export default function ProfilesTab({ onSignOut, isMobile, user }: ProfilesTabPr
     position: "absolute",
     top: 0,
     left: 0,
-    width: "100vw",
+    width: "100%",
     height: "100vh",
-    backgroundImage: avatarUrl ? `url('${avatarUrl}')` : "none",
-    backgroundColor: avatarUrl ? "transparent" : "#0F172A",
+    backgroundImage: avatarUrl
+      ? `linear-gradient(to bottom, rgba(2, 6, 23, 0.35) 0%, rgba(2, 6, 23, 0.85) 65%, #020617 100%), url('${avatarUrl}')`
+      : "radial-gradient(circle at top, rgba(59, 130, 246, 0.18), transparent 60%)",
+    backgroundColor: "#020617",
     backgroundSize: "cover",
     backgroundPosition: "center",
     backgroundRepeat: "no-repeat",
@@ -94,24 +96,24 @@ export default function ProfilesTab({ onSignOut, isMobile, user }: ProfilesTabPr
   };
 
   const glassRow: React.CSSProperties = {
-    width: "80%",
-    maxWidth: "850px",
-    padding: "15px 20px",
-    borderRadius: "15px",
+    width: isMobile ? "100%" : "min(100%, 720px)",
+    maxWidth: "720px",
+    padding: isMobile ? "14px 16px" : "16px 22px",
+    borderRadius: "18px",
     background:
-      "linear-gradient(to bottom, rgba(255,255,255,0.25), rgba(255,255,255,0.1))",
-    backdropFilter: "blur(15px)",
-    WebkitBackdropFilter: "blur(15px)",
-    border: "1px solid rgba(255, 255, 255, 0.3)",
-    boxShadow: "0 8px 25px rgba(0,0,0,0.2)",
-    color: "#f1f1f1",
+      "linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(30, 41, 59, 0.55))",
+    backdropFilter: "blur(18px)",
+    WebkitBackdropFilter: "blur(18px)",
+    border: "1px solid rgba(255, 255, 255, 0.14)",
+    boxShadow: "0 12px 30px rgba(0, 0, 0, 0.28)",
+    color: "#f8fafc",
     display: "flex",
     flexDirection: "column",
-    gap: "8px",
+    gap: "6px",
     position: "relative",
   };
 
-  const firstRowExtraMargin: React.CSSProperties = { marginTop: "40vh" };
+  const firstRowExtraMargin: React.CSSProperties = { marginTop: isMobile ? "22vh" : "28vh" };
   const labelStyle: React.CSSProperties = { marginLeft: "5px", fontSize: "0.9rem", opacity: 0.8 };
   const contentStyle: React.CSSProperties = { fontWeight: "bold", fontSize: "1rem" };
   const valueContainerStyle: React.CSSProperties = {

@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 export default function Portfolio() {
+  const [menuOpen, setMenuOpen] = useState(false);
   // Load FontAwesome and Poppins Google Fonts natively to guarantee exact styling
   useEffect(() => {
     if (!document.getElementById('font-awesome-css')) {
@@ -170,6 +172,29 @@ export default function Portfolio() {
 
         .nav-links a:hover {
           color:#c84f91 !important;
+        }
+
+        .mobile-menu-btn {
+          display:none;
+          background:transparent;
+          border:1px solid rgba(109,40,217,0.2);
+          border-radius:10px;
+          width:40px;
+          height:40px;
+          align-items:center;
+          justify-content:center;
+          color:#1e1b4b;
+          font-size:1.15rem;
+          cursor:pointer;
+          transition:background .2s ease;
+        }
+
+        .mobile-menu-btn:hover {
+          background:rgba(139,92,246,0.1);
+        }
+
+        .mobile-nav-drawer {
+          display:none;
         }
 
         /* ===== HERO ===== */
@@ -493,7 +518,7 @@ export default function Portfolio() {
         /* ===== PROJECTS ===== */
         .projects-grid {
           display:grid;
-          grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+          grid-template-columns:repeat(auto-fit,minmax(min(100%, 300px),1fr));
           gap:25px;
         }
 
@@ -687,22 +712,156 @@ export default function Portfolio() {
         }
 
         @media(max-width:900px){
+          section {
+            padding:64px 0;
+          }
+          .hero {
+            min-height:auto;
+            padding-top:110px;
+            padding-bottom:60px;
+          }
           .hero-content {
             grid-template-columns:1fr;
+            gap:36px;
             text-align:center;
           }
           .hero-text h1 {
             font-size:3rem;
           }
+          .hero-text p {
+            margin-left:auto;
+            margin-right:auto;
+          }
           .buttons {
             justify-content:center;
+            flex-wrap:wrap;
           }
           .nav-links {
             display:none;
           }
+          .mobile-menu-btn {
+            display:inline-flex;
+          }
+          .mobile-nav-drawer {
+            display:flex;
+            flex-direction:column;
+            gap:8px;
+            margin-top:14px;
+            padding-top:14px;
+            border-top:1px solid rgba(109,40,217,0.12);
+          }
+          .mobile-nav-drawer a {
+            font-family: var(--font-poppins), 'Poppins', sans-serif;
+            text-decoration:none;
+            color:#1e1b4b !important;
+            font-weight:500;
+            padding:10px 12px;
+            border-radius:12px;
+            transition:background .2s ease, color .2s ease;
+          }
+          .mobile-nav-drawer a:hover,
+          .mobile-nav-drawer a:active {
+            background:rgba(139,92,246,0.1);
+            color:#6d28d9 !important;
+          }
           .avatar {
-            width:200px;
-            height:200px;
+            width:190px;
+            height:190px;
+          }
+        }
+
+        @media(max-width:640px){
+          nav {
+            top:12px;
+            width:min(1150px,94%);
+            padding:12px 18px;
+          }
+          .logo {
+            font-size:1.15rem;
+          }
+          .hero {
+            padding-top:96px;
+            padding-bottom:48px;
+          }
+          .hero-text h1 {
+            font-size:2.35rem;
+          }
+          .hero-text p {
+            font-size:0.96rem;
+            line-height:1.7;
+          }
+          .buttons {
+            flex-direction:column;
+            align-items:stretch;
+            margin-top:26px;
+          }
+          .buttons .btn {
+            text-align:center;
+            width:100%;
+          }
+          .profile-card {
+            padding:24px 18px;
+          }
+          .avatar {
+            width:160px;
+            height:160px;
+          }
+          .section-title {
+            margin-bottom:36px;
+          }
+          .section-title h2 {
+            font-size:2rem;
+          }
+          .skills-grid {
+            gap:16px;
+          }
+          .skill-card {
+            padding:22px;
+          }
+          .timeline::before {
+            left:16px;
+          }
+          .timeline-item {
+            margin-left:44px;
+            padding:18px;
+            margin-bottom:18px;
+          }
+          .timeline-dot {
+            left:-42px;
+            width:34px;
+            height:34px;
+            font-size:1rem;
+            top:18px;
+          }
+          .projects-grid {
+            gap:18px;
+          }
+          .project-image {
+            height:170px;
+          }
+          .project-content {
+            padding:20px;
+          }
+          .edu-card {
+            padding:20px;
+          }
+          .skill-chip {
+            white-space:normal;
+            text-align:center;
+          }
+          .contact-card {
+            padding:36px 20px;
+          }
+          .socials {
+            flex-wrap:wrap;
+            gap:14px;
+          }
+          .socials a {
+            width:68px;
+            height:68px;
+          }
+          .socials a i {
+            font-size:22px;
           }
         }
       `}</style>
@@ -710,9 +869,9 @@ export default function Portfolio() {
       {/* NAVBAR */}
       <nav className="glass">
         <div className="nav-content">
-          <div className="logo">
-            Prasad's <span>Portfolio</span>
-          </div>
+          <Link href="/" className="logo" style={{ textDecoration: 'none' }}>
+            Prasad&apos;s <span>Portfolio</span>
+          </Link>
           <div className="nav-links">
             <a href="#skills">Skills</a>
             <a href="#experience">Education</a>
@@ -720,7 +879,26 @@ export default function Portfolio() {
             <a href="#education">Experience</a>
             <a href="#contact">Contact</a>
           </div>
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            <i className={menuOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars'} />
+          </button>
         </div>
+        {menuOpen && (
+          <div className="mobile-nav-drawer">
+            <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
+            <a href="#skills" onClick={() => setMenuOpen(false)}>Skills</a>
+            <a href="#experience" onClick={() => setMenuOpen(false)}>Education</a>
+            <a href="#projects" onClick={() => setMenuOpen(false)}>Projects</a>
+            <a href="#education" onClick={() => setMenuOpen(false)}>Experience</a>
+            <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+          </div>
+        )}
       </nav>
 
       {/* HERO */}

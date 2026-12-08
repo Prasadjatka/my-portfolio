@@ -83,7 +83,7 @@ export default function HomePage() {
     >
       {/* Top Floating Nav */}
       <nav
-        className="fixed top-4 left-1/2 z-50 flex items-center gap-6 px-7 py-2.5 rounded-full shadow-lg border border-purple-100"
+        className="fixed top-3 sm:top-4 left-1/2 z-50 flex items-center justify-between sm:justify-center gap-4 sm:gap-6 px-5 sm:px-7 py-2.5 rounded-full shadow-lg border border-purple-100 max-w-[calc(100vw-2rem)]"
         style={{
           transform: "translateX(-50%)",
           background: "rgba(255,255,255,0.9)",
@@ -102,7 +102,7 @@ export default function HomePage() {
       </nav>
 
       {/* Hero Section (5-Second Hook) */}
-      <section className="flex flex-col items-center justify-center px-6 text-center pt-32 pb-16 max-w-4xl mx-auto">
+      <section className="flex flex-col items-center justify-center px-4 sm:px-6 text-center pt-24 sm:pt-32 pb-12 sm:pb-16 max-w-4xl mx-auto w-full">
         {/* Profile Photo */}
         <div className="hero-reveal hero-delay-1 mb-6 relative">
           <div
@@ -132,7 +132,7 @@ export default function HomePage() {
         </div>
 
         {/* Clear Headline: What you do & who it's for */}
-        <h1 className="hero-reveal hero-delay-2 text-4xl sm:text-6xl font-black tracking-tight leading-[1.1] mb-5 text-slate-900">
+        <h1 className="hero-reveal hero-delay-2 text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.12] mb-5 text-slate-900">
           I build fast,{" "}
           <span
             style={{
@@ -155,16 +155,16 @@ export default function HomePage() {
         </p>
 
         {/* Primary CTA */}
-        <div className="hero-reveal hero-delay-4 flex flex-col sm:flex-row items-center gap-4">
+        <div className="hero-reveal hero-delay-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto max-w-sm sm:max-w-none">
           <a
             href="#contact"
-            className="px-8 py-4 rounded-full font-semibold text-base sm:text-lg border-2 border-purple-600 text-purple-700 hover:bg-purple-50 hover:scale-105 hover:shadow-md active:scale-95 transition-all duration-200"
+            className="inline-flex items-center justify-center px-8 py-3.5 sm:py-4 rounded-full font-semibold text-base sm:text-lg border-2 border-purple-600 text-purple-700 hover:bg-purple-50 hover:scale-105 hover:shadow-md active:scale-95 transition-all duration-200"
           >
             Get In Touch
           </a>
           <Link
             href="/portfolio"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-full text-white font-semibold text-base sm:text-lg shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200"
+            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 sm:py-4 rounded-full text-white font-semibold text-base sm:text-lg shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200"
             style={{
               background: "linear-gradient(to right, #7C3AED, #EC4899)",
             }}
@@ -175,12 +175,12 @@ export default function HomePage() {
       </section>
 
       {/* Credibility Strip */}
-      <section className="px-6 py-8">
-        <Reveal className="max-w-4xl mx-auto bg-white/85 backdrop-blur-md rounded-3xl shadow-md border border-purple-100 p-6 sm:p-8">
+      <section className="px-4 sm:px-6 py-6 sm:py-8">
+        <Reveal className="max-w-4xl mx-auto bg-white/85 backdrop-blur-md rounded-3xl shadow-md border border-purple-100 p-5 sm:p-8">
           <p className="text-center text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">
             Trusted Experience &amp; Track Record
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 items-center text-center">
             <div className="flex flex-col items-center justify-center gap-2">
               <img
                 src="https://clipground.com/images/deloitte-logo-png-13.png"
@@ -191,7 +191,7 @@ export default function HomePage() {
                 Technology Consulting Intern
               </p>
             </div>
-            <div className="sm:border-x border-purple-100 px-4">
+            <div className="border-y sm:border-y-0 sm:border-x border-purple-100 py-5 sm:py-0 px-4">
               <p
                 className="text-3xl font-black"
                 style={{
@@ -228,7 +228,7 @@ export default function HomePage() {
       </section>
 
       {/* Teaser Work */}
-      <section className="px-6 py-16 max-w-5xl mx-auto w-full">
+      <section className="px-4 sm:px-6 py-12 sm:py-16 max-w-5xl mx-auto w-full">
         <Reveal>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
             <div>
@@ -287,8 +287,8 @@ export default function HomePage() {
       </section>
 
       {/* Mini-Bio */}
-      <section className="px-6 py-12 max-w-3xl mx-auto w-full">
-        <Reveal className="bg-white/80 backdrop-blur-md rounded-3xl p-8 sm:p-10 shadow-md border border-purple-100 text-center">
+      <section className="px-4 sm:px-6 py-8 sm:py-12 max-w-3xl mx-auto w-full">
+        <Reveal className="bg-white/80 backdrop-blur-md rounded-3xl p-6 sm:p-10 shadow-md border border-purple-100 text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-purple-600 mb-3">
             A Little About Me
           </p>
@@ -306,26 +306,25 @@ export default function HomePage() {
       </section>
 
       {/* Closing CTA & Footer */}
-      <section id="contact" className="px-6 pt-10 pb-16 max-w-4xl mx-auto w-full">
-        <Reveal className="rounded-3xl p-8 sm:p-12 text-center text-white shadow-2xl"
-          >
+      <section id="contact" className="px-4 sm:px-6 pt-8 sm:pt-10 pb-14 sm:pb-16 max-w-4xl mx-auto w-full">
+        <Reveal>
           <div
-            className="rounded-3xl p-8 sm:p-12 text-center text-white shadow-2xl"
+            className="rounded-3xl p-6 sm:p-12 text-center text-white shadow-2xl"
             style={{
               background: "linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)",
             }}
           >
-            <h2 className="text-3xl sm:text-4xl font-black mb-3">
+            <h2 className="text-2xl sm:text-4xl font-black mb-3">
               Have a project or role in mind?
             </h2>
-            <p className="text-purple-100 max-w-xl mx-auto mb-8 text-base sm:text-lg">
+            <p className="text-purple-100 max-w-xl mx-auto mb-7 sm:mb-8 text-sm sm:text-lg">
               I&rsquo;m open to full-time roles, freelance builds, and
               collaborations. Let&rsquo;s build something great together.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-4">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-3 sm:gap-4">
               <a
                 href="mailto:jpra321@gmail.com"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-purple-700 font-bold shadow-md hover:scale-105 active:scale-95 transition-transform"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white text-purple-700 font-bold shadow-md hover:scale-105 active:scale-95 transition-transform"
               >
                 <Mail className="w-4 h-4" /> Email Me
               </a>
@@ -333,20 +332,20 @@ export default function HomePage() {
                 href="https://www.github.com/prasadjat"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
               >
                 <Code2 className="w-4 h-4" /> GitHub
               </a>
               <a
                 href="tel:8788406992"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
               >
                 <Phone className="w-4 h-4" /> Call Me
               </a>
               <a
                 href="/resume.pdf"
                 download
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
               >
                 <Download className="w-4 h-4" /> Download Resume
               </a>

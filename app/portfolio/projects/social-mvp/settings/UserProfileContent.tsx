@@ -3,6 +3,8 @@
 import { useSearchParams } from 'next/navigation';
 
 import { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
 import { setTheme, setAccent } from "@/lib/theme";
 import { getAllSettings, setSetting, deleteIdb } from "@/lib/indexeddb";
 
@@ -127,7 +129,21 @@ const handleStoreLocallyToggle = async (checked: boolean) => {
 
   return (
     <div className={`container ${isMobile ? "mobile" : "desktop"}`}>
-      <div className="title">⚙️ Settings</div>
+      <div className="header-bar">
+        <Link href="/portfolio/projects/social-mvp/dashboard" className="back-btn">
+          <ArrowLeft size={18} />
+          <span>Dashboard</span>
+        </Link>
+        <div className="title-wrap">
+          <div className="title-icon">
+            <SettingsIcon size={22} />
+          </div>
+          <div>
+            <div className="title">Settings</div>
+            <div className="subtitle">Customize appearance, behavior &amp; local storage</div>
+          </div>
+        </div>
+      </div>
 
       {/* APPEARANCE */}
       <div className="section">
@@ -288,10 +304,64 @@ body {
   margin-right: 0;
 }
 
-.title {
-  font-size: 30px;
-  font-weight: 600;
+.header-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   margin-bottom: 28px;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.back-btn:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+  transform: translateX(-2px);
+}
+
+.title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.title-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.35);
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 2px;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--sub);
 }
 
 .section { margin-bottom: 28px; }
@@ -368,9 +438,9 @@ body {
 
 .option-row button.active {
   background: var(--accent);      /* accent background for selected */
-  color: var(--text);             /* text color for contrast */
-  border-radius: 6px;             /* squarish style */
-  transform: scale(1.05);
+  color: #ffffff;                 /* crisp white text for contrast */
+  border-radius: 10px;
+  transform: scale(1.03);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 

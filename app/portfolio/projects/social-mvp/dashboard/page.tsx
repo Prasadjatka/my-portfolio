@@ -31,7 +31,7 @@ export default function DashboardPage() {
   const [newMessage, setNewMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
-  const [recipientEmail, setRecipientEmail] = useState('')
+  const [recipientPhone, setRecipientPhone] = useState('')
   const [isCreatingGroup, setIsCreatingGroup] = useState(false)
   const [groupName, setGroupName] = useState('')
   const [groupParticipants, setGroupParticipants] = useState<{ id: string; username: string; display_name?: string }[]>([])
@@ -324,27 +324,26 @@ export default function DashboardPage() {
 
   const createNewChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetHandle = recipientEmail.trim();
+    const targetPhone = recipientPhone.trim();
 
     // Ensure we have a target and a logged-in user
-    if (!targetHandle || !user) {
-      setStatusMsg('MISSING USER INFO');
+    if (!targetPhone || !user) {
+      setStatusMsg('MISSING MOBILE NUMBER');
       return;
     }
 
     setStatusMsg('SYNCING...');
 
-    // 1. Find the target user 
-    // Changed .eq to .ilike so "User1" and "user1" both work
+    // 1. Find the target user by mobile number
     const { data: targetProfile, error: searchErr } = await supabase
       .from('profiles')
       .select('id')
-      .ilike('username', targetHandle)
+      .eq('phone', targetPhone)
       .maybeSingle(); // maybeSingle prevents errors if no user is found
 
     if (searchErr || !targetProfile) {
       console.error("Search Error:", searchErr);
-      setStatusMsg('ID NOT FOUND');
+      setStatusMsg('MOBILE NUMBER NOT FOUND');
       return;
     }
 
@@ -808,7 +807,8 @@ const handleAvatarClick = (isGroup: boolean) => {
             <div style={{ padding: '1rem', borderBottom: '1px solid #1E293B' }}>
               <form onSubmit={createNewChat} style={{ display: 'flex', position: 'relative' }}>
                 <input
-                  placeholder="SEARCH EMAIL..."
+                  type="tel"
+                  placeholder="SEARCH MOBILE NUMBER..."
                   style={{
                     width: '100%',
                     backgroundColor: 'var(--bg)',
@@ -822,8 +822,8 @@ const handleAvatarClick = (isGroup: boolean) => {
                     outline: 'none',
                     transition: 'border-color 0.2s'
                   }}
-                  value={recipientEmail}
-                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  value={recipientPhone}
+                  onChange={(e) => setRecipientPhone(e.target.value)}
                 />
               </form>
               {statusMsg && (
