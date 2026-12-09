@@ -24,7 +24,7 @@ export default function Portfolio() {
   }, []);
 
   return (
-    <>
+    <div className="portfolio-root">
       {/* Fixed gradient background layer: completely stable, never scrolls */}
       <div className="fixed-bg" aria-hidden="true" />
 
@@ -45,7 +45,7 @@ export default function Portfolio() {
           --bg3:#f3e8ff;
         }
 
-        * {
+        :where(.portfolio-root, .portfolio-root *) {
           margin:0;
           padding:0;
           box-sizing:border-box;
@@ -56,7 +56,7 @@ export default function Portfolio() {
           scroll-behavior:smooth;
         }
 
-        html, body {
+        .portfolio-root {
           font-family: 'Poppins', var(--font-poppins), sans-serif !important;
           background: linear-gradient(135deg, #ffffff 0%, #faf5ff 40%, #f3e8ff 100%) !important;
           background-attachment: fixed !important;
@@ -83,7 +83,7 @@ export default function Portfolio() {
         }
 
         /* ===== DECORATIVE BACKGROUNDS ===== */
-        body::before {
+        .portfolio-root::before {
           content:"";
           position:fixed;
           width:600px;
@@ -96,7 +96,7 @@ export default function Portfolio() {
           pointer-events: none;
         }
 
-        body::after {
+        .portfolio-root::after {
           content:"";
           position:fixed;
           width:500px;
@@ -115,7 +115,7 @@ export default function Portfolio() {
           margin:auto;
         }
 
-        section {
+        :where(.portfolio-root) section {
           padding:100px 0;
         }
 
@@ -130,7 +130,7 @@ export default function Portfolio() {
         }
 
         /* ===== NAVBAR ===== */
-        nav {
+        :where(.portfolio-root) nav {
           position:fixed;
           top:20px;
           left:50%;
@@ -704,7 +704,7 @@ export default function Portfolio() {
         }
 
         /* ===== FOOTER ===== */
-        footer {
+        :where(.portfolio-root) footer {
           font-family: var(--font-poppins), 'Poppins', sans-serif;
           padding:30px;
           text-align:center;
@@ -712,7 +712,7 @@ export default function Portfolio() {
         }
 
         @media(max-width:900px){
-          section {
+          :where(.portfolio-root) section {
             padding:64px 0;
           }
           .hero {
@@ -771,7 +771,7 @@ export default function Portfolio() {
         }
 
         @media(max-width:640px){
-          nav {
+          :where(.portfolio-root) nav {
             top:12px;
             width:min(1150px,94%);
             padding:12px 18px;
@@ -924,6 +924,9 @@ export default function Portfolio() {
               </a>
               <a href="#contact" className="btn btn-secondary">
                 Contact Me
+              </a>
+              <a href="/Prasad-Jatkar-Resume.pdf" download className="btn btn-secondary">
+                Download Resume
               </a>
             </div>
           </div>
@@ -1266,6 +1269,6 @@ export default function Portfolio() {
       <footer>
         © 2026 Prasad Jatkar.
       </footer>
-    </>
+    </div>
   );
 }

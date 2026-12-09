@@ -83,21 +83,20 @@ export default function HomePage() {
     >
       {/* Top Floating Nav */}
       <nav
-        className="fixed top-3 sm:top-4 left-1/2 z-50 flex items-center justify-between sm:justify-center gap-4 sm:gap-6 px-5 sm:px-7 py-2.5 rounded-full shadow-lg border border-purple-100 max-w-[calc(100vw-2rem)]"
+        className="fixed top-3 sm:top-4 left-4 right-4 sm:left-[10%] sm:right-[10%] z-50 flex items-center justify-between px-5 sm:px-[10%] py-2.5 rounded-full shadow-lg border border-purple-100"
         style={{
-          transform: "translateX(-50%)",
-          background: "rgba(255,255,255,0.9)",
+          background: "rgba(255,255,255,0.6)",
           backdropFilter: "blur(12px)",
         }}
       >
-        <span className="font-bold text-slate-800 text-base sm:text-lg tracking-tight whitespace-nowrap">
+        <span className="font-bold text-slate-800 text-base sm:text-2xl tracking-tight whitespace-nowrap">
           Prasad <span style={{ color: "#7C3AED" }}>Jatkar</span>
         </span>
         <Link
           href="/portfolio"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-purple-700 hover:text-pink-600 transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-lg font-semibold text-purple-700 hover:text-pink-600 transition-colors whitespace-nowrap"
         >
-          Portfolio <ArrowRight className="w-4 h-4" />
+          Portfolio <ArrowRight className="w-6 h-6" />
         </Link>
       </nav>
 
@@ -343,7 +342,7 @@ export default function HomePage() {
                 <Phone className="w-4 h-4" /> Call Me
               </a>
               <a
-                href="/resume.pdf"
+                href="/Prasad-Jatkar-Resume.pdf"
                 download
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
               >
