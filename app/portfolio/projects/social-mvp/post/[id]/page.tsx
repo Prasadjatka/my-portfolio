@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
 
 type PageProps = {
@@ -65,7 +66,44 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function SharedPostPage({ params }: PageProps) {
+function PostLoading() {
+  return (
+    <main style={{
+      minHeight: '100vh',
+      backgroundColor: 'var(--bg, #020617)',
+      color: 'var(--text, #ffffff)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '1.5rem',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+    }}>
+      <div style={{
+        width: '100%',
+        maxWidth: '540px',
+        backgroundColor: 'var(--card, #0f172a)',
+        border: '1px solid var(--border, #1e293b)',
+        borderRadius: '22px',
+        padding: '2rem',
+        textAlign: 'center',
+        color: '#94A3B8',
+        fontSize: '0.875rem',
+      }}>
+        Loading post...
+      </div>
+    </main>
+  )
+}
+
+export default function SharedPostPage({ params }: PageProps) {
+  return (
+    <Suspense fallback={<PostLoading />}>
+      <PostContent params={params} />
+    </Suspense>
+  )
+}
+
+async function PostContent({ params }: PageProps) {
   const { id } = await params
   const post = await getPostById(id)
 
