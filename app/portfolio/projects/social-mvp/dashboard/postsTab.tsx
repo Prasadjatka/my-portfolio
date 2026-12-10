@@ -7,6 +7,12 @@ import imageCompression from 'browser-image-compression'
 type PostsTabProps = {
   isMobile: boolean
   user: any
+  onStartDirectChat?: (author: {
+    id: string
+    display_name?: string
+    username?: string
+    avatar_url?: string
+  }) => void
 }
 
 type Post = {
@@ -37,7 +43,7 @@ type Comment = {
   }
 }
 
-export default function PostsTab({ isMobile, user }: PostsTabProps) {
+export default function PostsTab({ isMobile, user, onStartDirectChat }: PostsTabProps) {
   const [selectedTab, setSelectedTab] = useState<'Latest' | 'Trending' | 'Creators'>('Latest')
   const [posts, setPosts] = useState<Post[]>([])
   const [creators, setCreators] = useState<any[]>([])
@@ -51,6 +57,7 @@ export default function PostsTab({ isMobile, user }: PostsTabProps) {
   const [createStatus, setCreateStatus] = useState('')
   const [expandedComments, setExpandedComments] = useState<string | null>(null)
   const [commentText, setCommentText] = useState('')
+  const [copiedPostId, setCopiedPostId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // ─── Time Ago Helper ──────────────────────────────────────────
@@ -382,22 +389,56 @@ export default function PostsTab({ isMobile, user }: PostsTabProps) {
 
   // ─── Share ────────────────────────────────────────────────────
   const handleShare = async (post: Post) => {
-    const shareData = {
-      title: `Post by ${post.profiles?.display_name || 'Unknown'}`,
-      text: post.content || '',
-      url: window.location.href,
-    }
+    const authorName = post.profiles?.display_name || 'Unknown'
+    const caption = post.content && post.content !== 'default' ? post.content : ''
+    const postUrl = `${window.location.origin}/portfolio/projects/social-mvp/post/${post.id}`
+    const shareTitle = `Post by ${authorName}`
+    const shareText = caption
+      ? `${authorName}: "${caption}"`
+      : `Check out this post by ${authorName}`
 
     if (navigator.share) {
       try {
-        await navigator.share(shareData)
-      } catch (err) {
-        // User cancelled share
+        if (post.image_url && post.image_url !== 'default' && navigator.canShare) {
+          try {
+            const response = await fetch(post.image_url)
+            if (response.ok) {
+              const blob = await response.blob()
+              const ext = blob.type.split('/')[1]?.split(';')[0] || 'jpg'
+              const imageFile = new File([blob], `post-${post.id}.${ext}`, {
+                type: blob.type || 'image/jpeg',
+              })
+              if (navigator.canShare({ files: [imageFile] })) {
+                await navigator.share({
+                  title: shareTitle,
+                  text: `${shareText}\n${postUrl}`,
+                  files: [imageFile],
+                })
+                return
+              }
+            }
+          } catch {
+            // Fall back to URL + text share if image fetch or file share fails
+          }
+        }
+
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: postUrl,
+        })
+        return
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return
       }
-    } else {
-      await navigator.clipboard.writeText(`${post.content || ''}\n${window.location.href}`)
-      alert('Link copied to clipboard!')
     }
+
+    const clipboardText = `${shareText}\n${postUrl}`
+    await navigator.clipboard.writeText(clipboardText)
+    setCopiedPostId(post.id)
+    setTimeout(() => {
+      setCopiedPostId((prev) => (prev === post.id ? null : prev))
+    }, 2000)
   }
 
   // ─── Delete Post ──────────────────────────────────────────────
@@ -438,19 +479,76 @@ export default function PostsTab({ isMobile, user }: PostsTabProps) {
 
       {/* ── HEADER ── */}
       <div className="card-header">
-        <div className="avatar-wrapper author">
-          <img
-            src={post.profiles?.avatar_url || '/default-avatar.png'}
-            alt={post.profiles?.display_name || 'User'}
-            onError={(e) => {
-              e.currentTarget.onerror = null
-              e.currentTarget.src = 'https://cdn.vectorstock.com/i/thumbs/27/89/client-flat-icon-vector-15222789.jpg'
-            }}
-          />
-        </div>
-        <div className="header-info">
-          <h4 className="author-name">{post.profiles?.display_name || 'Unknown User'}</h4>
-          <span className="post-date">{timeAgo(post.created_at)}</span>
+        <div
+          onClick={() => {
+            if (post.author_id !== user?.id && onStartDirectChat) {
+              onStartDirectChat({
+                id: post.author_id,
+                display_name: post.profiles?.display_name,
+                username: post.profiles?.username,
+                avatar_url: post.profiles?.avatar_url,
+              })
+            }
+          }}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && post.author_id !== user?.id && onStartDirectChat) {
+              e.preventDefault()
+              onStartDirectChat({
+                id: post.author_id,
+                display_name: post.profiles?.display_name,
+                username: post.profiles?.username,
+                avatar_url: post.profiles?.avatar_url,
+              })
+            }
+          }}
+          role={post.author_id !== user?.id && onStartDirectChat ? 'button' : undefined}
+          tabIndex={post.author_id !== user?.id && onStartDirectChat ? 0 : undefined}
+          title={post.author_id !== user?.id ? `Chat with ${post.profiles?.display_name || 'author'}` : undefined}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            flex: 1,
+            minWidth: 0,
+            cursor: post.author_id !== user?.id && onStartDirectChat ? 'pointer' : 'default',
+            borderRadius: '12px',
+            padding: '2px 4px',
+            margin: '-2px -4px',
+            transition: 'opacity 0.15s ease'
+          }}
+        >
+          <div className="avatar-wrapper author">
+            <img
+              src={post.profiles?.avatar_url || '/default-avatar.png'}
+              alt={post.profiles?.display_name || 'User'}
+              onError={(e) => {
+                e.currentTarget.onerror = null
+                e.currentTarget.src = 'https://cdn.vectorstock.com/i/thumbs/27/89/client-flat-icon-vector-15222789.jpg'
+              }}
+            />
+          </div>
+          <div className="header-info">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <h4 className="author-name">{post.profiles?.display_name || 'Unknown User'}</h4>
+              {post.author_id !== user?.id && onStartDirectChat && (
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  fontSize: '10px',
+                  fontWeight: '700',
+                  color: '#3B82F6',
+                  backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                  padding: '2px 7px',
+                  borderRadius: '999px'
+                }}>
+                  <MessageCircle size={10} />
+                  Chat
+                </span>
+              )}
+            </div>
+            <span className="post-date">{timeAgo(post.created_at)}</span>
+          </div>
         </div>
         {post.author_id === user.id && (
           <button
@@ -509,8 +607,11 @@ export default function PostsTab({ isMobile, user }: PostsTabProps) {
           <span className="count">{post.comments_count}</span>
         </button>
 
-        <button className="post-action-btn share" onClick={() => handleShare(post)}>
+        <button className="post-action-btn share" onClick={() => handleShare(post)} title="Share post">
           <Share2 size={20} />
+          {copiedPostId === post.id && (
+            <span className="count" style={{ color: '#3B82F6', fontSize: '11px' }}>Copied!</span>
+          )}
         </button>
       </div>
 

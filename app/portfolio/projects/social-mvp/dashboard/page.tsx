@@ -10,7 +10,7 @@ import TasksTab from './tasksTab'
 import CallsTab from './callsTab'
 import PostsTab from './postsTab'
 import ProfilesTab from './profilesTab'
-import { LogOut, User, MessageSquare, Send, AtSign, ShieldCheck, Hash, Settings, Users, Phone, ClipboardCheck, Clapperboard, Image as ImageIcon, Smile, Trash2, Loader2, Check, AlertCircle, CheckCheck, CheckCircle, Copy, Paperclip, FileText, Film, Mic, Download, X, Video, MoreVertical } from 'lucide-react'
+import { LogOut, User, MessageSquare, Send, AtSign, ShieldCheck, Hash, Settings, Users, Phone, ClipboardCheck, Clapperboard, Image as ImageIcon, Smile, Trash2, Loader2, Check, AlertCircle, CheckCheck, CheckCircle, Copy, Paperclip, FileText, Film, Mic, Download, X, Video, MoreVertical, Search, Plus, ArrowLeft } from 'lucide-react'
 
 export default function DashboardPage() {
   const [user, setUser] = useState<any>(null)
@@ -104,7 +104,7 @@ export default function DashboardPage() {
         hint: error.hint,
         code: error.code
       });
-      return;
+      return [];
     }
 
     // Now we need a second step to get the "Other Person's" profile info
@@ -132,6 +132,7 @@ export default function DashboardPage() {
 
       return {
         ...conv,
+        other_user_id: otherParticipant?.user_id || null,
         // For groups, use group name/avatar. For DMs, use the other participant's profile.
         display_name: conv.is_group 
           ? (conv.name || 'Unnamed Group') 
@@ -158,6 +159,8 @@ export default function DashboardPage() {
       });
       setUnreadCounts(counts);
     }
+
+    return formatted;
   }
 
   // Keep ref in sync
@@ -211,8 +214,111 @@ export default function DashboardPage() {
     setSelectedFile(null)
     setFilePreview(null)
     setIsSending(true)
-    await sendMessage(text, file)
-    setIsSending(false)
+
+    try {
+      if (currentChat.isDraft) {
+        let convId: string | null = currentChat.existingConvId || null
+
+        if (convId) {
+          await supabase
+            .from('participants')
+            .update({ is_hidden: false })
+            .eq('conversation_id', convId)
+            .eq('user_id', user.id)
+        } else {
+          const { data: newConv, error: convErr } = await supabase
+            .from('conversations')
+            .insert({
+              is_group: false,
+              created_by: user.id
+            })
+            .select()
+            .single()
+
+          if (convErr || !newConv) {
+            setStatusMsg(`UPLINK FAIL: ${convErr?.code || 'ERROR'}`)
+            setNewMessage(text)
+            return
+          }
+
+          const { error: partErr } = await supabase
+            .from('participants')
+            .insert([
+              { conversation_id: newConv.id, user_id: user.id },
+              { conversation_id: newConv.id, user_id: currentChat.targetUserId }
+            ])
+
+          if (partErr) {
+            setStatusMsg(`PARTICIPANT FAIL: ${partErr.code}`)
+            setNewMessage(text)
+            return
+          }
+
+          convId = newConv.id
+        }
+
+        if (!convId) return
+
+        await sendMessage(text, file, convId)
+        const updatedConvs = await fetchConversations(user.id)
+        const realConv = updatedConvs.find((c: any) => c.id === convId)
+        setCurrentChat(
+          realConv || {
+            id: convId,
+            is_group: false,
+            other_user_id: currentChat.targetUserId,
+            display_name: currentChat.display_name,
+            other_username: currentChat.other_username,
+            avatar_url: currentChat.avatar_url,
+          }
+        )
+      } else {
+        await sendMessage(text, file)
+      }
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  const handleStartDirectChat = async (author: {
+    id: string
+    display_name?: string
+    username?: string
+    avatar_url?: string
+  }) => {
+    if (!user || !author?.id || author.id === user.id) return
+
+    setSelectionMode(false)
+    setSelectedMessageIds([])
+    setSelectedTab(0)
+    setMobileView('chat')
+
+    const existingVisible = conversations.find(
+      (c: any) => !c.is_group && c.other_user_id === author.id
+    )
+    if (existingVisible) {
+      setCurrentChat(existingVisible)
+      setUnreadCounts(prev => ({ ...prev, [existingVisible.id]: 0 }))
+      return
+    }
+
+    const { data: existing } = await supabase.rpc('get_conversation_between_users', {
+      user1: user.id,
+      user2: author.id
+    })
+
+    const existingConvId = existing && existing.length > 0 ? existing[0].id : null
+
+    setCurrentChat({
+      id: existingConvId ? `draft:${existingConvId}` : `draft:new:${author.id}`,
+      isDraft: true,
+      existingConvId,
+      targetUserId: author.id,
+      is_group: false,
+      display_name: author.display_name || 'Unknown User',
+      other_username: author.username || '',
+      avatar_url: author.avatar_url || null,
+    })
   }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -337,7 +443,7 @@ export default function DashboardPage() {
     // 1. Find the target user by mobile number
     const { data: targetProfile, error: searchErr } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, username, display_name, avatar_url')
       .eq('phone', targetPhone)
       .maybeSingle(); // maybeSingle prevents errors if no user is found
 
@@ -353,6 +459,15 @@ export default function DashboardPage() {
       return;
     }
 
+    const buildFallbackConv = (convId: string, baseConv: Record<string, any> = {}) => ({
+      ...baseConv,
+      id: convId,
+      is_group: false,
+      display_name: targetProfile.display_name || 'Personal Space',
+      other_username: targetProfile.username || 'me',
+      avatar_url: targetProfile.avatar_url || null,
+    });
+
     // 2. Check if a Direct Message already exists
     const { data: existing, error: existErr } = await supabase
       .rpc('get_conversation_between_users', {
@@ -361,7 +476,25 @@ export default function DashboardPage() {
       });
 
     if (existing && existing.length > 0) {
-      setCurrentChat({ id: existing[0].id });
+      const existingConvId = existing[0].id;
+      let matchedConv = conversations.find((c: any) => c.id === existingConvId);
+
+      if (!matchedConv) {
+        await supabase
+          .from('participants')
+          .update({ is_hidden: false })
+          .eq('conversation_id', existingConvId)
+          .eq('user_id', user.id);
+
+        const updatedConvs = await fetchConversations(user.id);
+        matchedConv = updatedConvs.find((c: any) => c.id === existingConvId);
+      }
+
+      setCurrentChat(matchedConv || buildFallbackConv(existingConvId));
+      setSelectionMode(false);
+      setSelectedMessageIds([]);
+      setUnreadCounts(prev => ({ ...prev, [existingConvId]: 0 }));
+      setRecipientPhone('');
       setMobileView('chat');
       setStatusMsg('');
       return;
@@ -408,9 +541,13 @@ export default function DashboardPage() {
       return setStatusMsg(`PARTICIPANT FAIL: ${partErr.code}`);
     }
 
-    // 5. Success! Refresh list and open chat
-    await fetchConversations(user.id);
-    setCurrentChat(newConv);
+    // 5. Success! Refresh list and open chat with full formatted conversation
+    const updatedConvs = await fetchConversations(user.id);
+    const formattedNewConv = updatedConvs.find((c: any) => c.id === newConv.id);
+    setCurrentChat(formattedNewConv || buildFallbackConv(newConv.id, newConv));
+    setSelectionMode(false);
+    setSelectedMessageIds([]);
+    setRecipientPhone('');
     setMobileView('chat');
     setStatusMsg('CONNECTED');
   };
@@ -672,6 +809,7 @@ const handleAvatarClick = (isGroup: boolean) => {
       return <PostsTab
         isMobile={isMobile}
         user={user}
+        onStartDirectChat={handleStartDirectChat}
       />
     }
     if (selectedTab === 1) {
@@ -777,63 +915,94 @@ const handleAvatarClick = (isGroup: boolean) => {
         {/* Sidebar - Inboxes */}
         {showInboxes && (
           <aside style={{
-            width: isMobile ? '100%' : '320px',
-            borderRight: isMobile ? 'none' : '1px solid #1E293B',
+            width: isMobile ? '100%' : '340px',
+            borderRight: isMobile ? 'none' : '1px solid var(--border)',
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: isMobile ? 'transparent' : 'var(--accent-soft)',
-            height: '100%'
+            backgroundColor: isMobile ? 'var(--bg)' : 'var(--card)',
+            height: '100%',
+            flexShrink: 0
           }}>
             {/* Header */}
             <div style={{
-              padding: '1.5rem',
-              borderBottom: '1px solid #1E293B',
+              padding: '1.25rem 1.25rem 1rem',
+              borderBottom: '1px solid var(--border)',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between'
+              justifyContent: 'space-between',
+              gap: '12px'
             }}>
-              <h2 style={{
-                color: '#64748B',
-                fontSize: '12px',
-                fontWeight: '900',
-                textTransform: 'uppercase',
-                letterSpacing: '0.2em'
-              }}>
-                Inboxes
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <h2 style={{
+                  color: 'var(--text)',
+                  fontSize: '15px',
+                  fontWeight: '800',
+                  letterSpacing: '0.04em',
+                  margin: 0
+                }}>
+                  Messages
+                </h2>
+                <span style={{
+                  fontSize: '10px',
+                  fontWeight: '800',
+                  color: 'var(--accent)',
+                  backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                  border: '1px solid rgba(59, 130, 246, 0.28)',
+                  padding: '2px 8px',
+                  borderRadius: '999px'
+                }}>
+                  {conversations.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreatingGroup(true)}
+                title="Create New Group"
+                className="mvp-icon-btn"
+                style={{ width: '34px', height: '34px' }}
+              >
+                <Plus size={18} />
+              </button>
             </div>
 
             {/* Search/Create Chat */}
-            <div style={{ padding: '1rem', borderBottom: '1px solid #1E293B' }}>
-              <form onSubmit={createNewChat} style={{ display: 'flex', position: 'relative' }}>
+            <div style={{ padding: '0.9rem 1.1rem', borderBottom: '1px solid var(--border)' }}>
+              <form onSubmit={createNewChat} className="mvp-input-shell">
+                <Search size={15} style={{ color: '#64748B', flexShrink: 0 }} />
                 <input
                   type="tel"
-                  placeholder="SEARCH MOBILE NUMBER..."
+                  placeholder="Search mobile number..."
                   style={{
-                    width: '100%',
-                    backgroundColor: 'var(--bg)',
-                    border: '1px solid #1E293B',
-                    borderRadius: '12px',
-                    padding: '0.75rem 1rem 0.75rem 1rem',
-                    fontSize: '10px',
-                    fontWeight: '700',
+                    flex: 1,
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    padding: '0.45rem 0',
+                    fontSize: '12px',
+                    fontWeight: '600',
                     color: 'var(--text)',
-                    textTransform: 'uppercase',
                     outline: 'none',
-                    transition: 'border-color 0.2s'
+                    minWidth: 0
                   }}
                   value={recipientPhone}
                   onChange={(e) => setRecipientPhone(e.target.value)}
                 />
+                <button
+                  type="submit"
+                  className="mvp-icon-btn"
+                  title="Start Chat"
+                  style={{ width: '30px', height: '30px', borderRadius: '9px', flexShrink: 0 }}
+                >
+                  <Send size={13} />
+                </button>
               </form>
               {statusMsg && (
                 <p style={{
-                  fontSize: '9px',
-                  fontWeight: '900',
+                  fontSize: '10px',
+                  fontWeight: '800',
                   textTransform: 'uppercase',
-                  color: 'var(--accent)',
-                  marginTop: '8px',
-                  letterSpacing: '0.05em'
+                  color: statusMsg.includes('FAIL') || statusMsg.includes('NOT FOUND') || statusMsg.includes('CANNOT') || statusMsg.includes('MISSING') ? '#F87171' : 'var(--accent)',
+                  margin: '8px 2px 0',
+                  letterSpacing: '0.06em'
                 }}>
                   {statusMsg}
                 </p>
@@ -841,195 +1010,211 @@ const handleAvatarClick = (isGroup: boolean) => {
             </div>
 
             {/* Conversations List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ marginBottom: '1rem' }}>
-                <p style={{ fontSize: '10px', fontWeight: '900', color: '#64748B', letterSpacing: '2px', textTransform: 'uppercase' }}>
+            <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ padding: '0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <p style={{ fontSize: '10px', fontWeight: '800', color: '#64748B', letterSpacing: '0.14em', textTransform: 'uppercase', margin: 0 }}>
                   Recent Conversations
                 </p>
               </div>
-              {conversations.map(conv => (
-                <button
-                  key={conv.id}
-                  onClick={() => {
-                    setCurrentChat(conv);
-                    setSelectionMode(false);
-                    setSelectedMessageIds([]);
-                    setUnreadCounts(prev => ({ ...prev, [conv.id]: 0 }));
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '1.25rem',
-                    borderRadius: '1rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    backgroundColor: currentChat?.id === conv.id ? 'var(--card)' : 'var(--card)',
-                    border: '1px solid',
-                    borderColor: currentChat?.id === conv.id ? 'var(--accent)' : '#1E293B',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    overflow: 'hidden'
-                  }}>
-                    {conv.avatar_url ? (
-                      <img src={conv.avatar_url} alt={conv.display_name}
-  onError={(e) => {
-    e.currentTarget.onerror = null // stop looping
-    e.currentTarget.src = "https://cdn.vectorstock.com/i/thumbs/27/89/client-flat-icon-vector-15222789.jpg"
-  }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      conv.is_group ? <Users size={20} style={{ color: 'var(--accent)' }} /> : <User size={20} style={{ color: 'var(--accent)' }} />
-                    )}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', opacity: 0.5, marginBottom: '2px' }}>
-                      <Hash size={10} style={{ color: 'var(--accent)' }} />
-                      <span style={{ fontSize: '9px', fontWeight: '900', color: '#94A3B8', textTransform: 'uppercase' }}>{conv.is_group ? 'Group' : 'Identity'}</span>
-                    </div>
-                    <p style={{
-                      fontSize: '12px',
-                      fontWeight: '700',
-                      color: 'var(--text)',
-                      margin: 0,
+              {conversations.length === 0 ? (
+                <div style={{
+                  padding: '2rem 1rem',
+                  textAlign: 'center',
+                  borderRadius: '16px',
+                  border: '1px dashed var(--border)',
+                  color: '#64748B'
+                }}>
+                  <MessageSquare size={26} style={{ marginBottom: '8px', opacity: 0.5 }} />
+                  <p style={{ fontSize: '12px', fontWeight: '600', margin: '0 0 4px', color: 'var(--text)', opacity: 0.8 }}>No chats yet</p>
+                  <p style={{ fontSize: '11px', margin: 0, lineHeight: 1.4 }}>Search a mobile number above or start a new group.</p>
+                </div>
+              ) : conversations.map(conv => {
+                const isActive = currentChat?.id === conv.id;
+                return (
+                  <button
+                    key={conv.id}
+                    onClick={() => {
+                      setCurrentChat(conv);
+                      setSelectionMode(false);
+                      setSelectedMessageIds([]);
+                      setUnreadCounts(prev => ({ ...prev, [conv.id]: 0 }));
+                    }}
+                    className="mvp-conv-card"
+                    data-active={isActive}
+                  >
+                    <div style={{
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: '12px',
+                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                      border: isActive ? '1px solid var(--accent)' : '1px solid var(--border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
+                      flexShrink: 0
                     }}>
-                      {conv.display_name}
-                    </p>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {unreadCounts[conv.id] > 0 && (
-                      <div style={{
-                        backgroundColor: 'var(--accent)',
-                        color: 'white',
-                        borderRadius: '12px',
-                        padding: '4px 8px',
-                        fontSize: '10px',
-                        fontWeight: '900',
-                        minWidth: '24px',
-                        textAlign: 'center'
-                      }}>
-                        {unreadCounts[conv.id]}
-                      </div>
-                    )}
-                    <div style={{ position: 'relative' }}>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveMenu(activeMenu === conv.id ? null : conv.id);
-                        }}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: '#64748B',
-                          cursor: 'pointer',
-                          padding: '4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          borderRadius: '8px',
-                          transition: 'background 0.2s'
-                        }}
-                      >
-                        <MoreVertical size={16} />
-                      </button>
-                      {activeMenu === conv.id && (
-                        <div style={{
-                          position: 'absolute',
-                          right: 0,
-                          top: '100%',
-                          backgroundColor: '#1E293B',
-                          border: '1px solid #334155',
-                          borderRadius: '8px',
-                          padding: '4px',
-                          zIndex: 100,
-                          minWidth: '120px',
-                          boxShadow: '0 10px 15px -3px rgba(0,0,0,0.5)'
-                        }}>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setConfirmDeleteConv(conv);
-                              setActiveMenu(null);
-                            }}
-                            style={{
-                              width: '100%',
-                              padding: '8px 12px',
-                              backgroundColor: 'transparent',
-                              border: 'none',
-                              color: '#EF4444',
-                              fontSize: '10px',
-                              fontWeight: '900',
-                              textAlign: 'left',
-                              cursor: 'pointer',
-                              borderRadius: '4px',
-                              textTransform: 'uppercase'
-                            }}
-                          >
-                            Delete
-                          </button>
-                        </div>
+                      {conv.avatar_url ? (
+                        <img src={conv.avatar_url} alt={conv.display_name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null
+                            e.currentTarget.src = "https://cdn.vectorstock.com/i/thumbs/27/89/client-flat-icon-vector-15222789.jpg"
+                          }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        conv.is_group ? <Users size={19} style={{ color: 'var(--accent)' }} /> : <User size={19} style={{ color: 'var(--accent)' }} />
                       )}
                     </div>
-                  </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '2px' }}>
+                        <Hash size={10} style={{ color: 'var(--accent)', opacity: 0.8 }} />
+                        <span style={{ fontSize: '9px', fontWeight: '800', color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                          {conv.is_group ? 'Group' : 'Direct'}
+                        </span>
+                      </div>
+                      <p style={{
+                        fontSize: '13px',
+                        fontWeight: '700',
+                        color: 'var(--text)',
+                        margin: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        {conv.display_name}
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {unreadCounts[conv.id] > 0 && (
+                        <div style={{
+                          backgroundColor: 'var(--accent)',
+                          color: 'white',
+                          borderRadius: '999px',
+                          padding: '2px 8px',
+                          fontSize: '10px',
+                          fontWeight: '800',
+                          minWidth: '22px',
+                          textAlign: 'center',
+                          boxShadow: '0 2px 8px rgba(59, 130, 246, 0.45)'
+                        }}>
+                          {unreadCounts[conv.id]}
+                        </div>
+                      )}
+                      <div style={{ position: 'relative' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenu(activeMenu === conv.id ? null : conv.id);
+                          }}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#64748B',
+                            cursor: 'pointer',
+                            padding: '5px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            borderRadius: '8px',
+                            transition: 'background 0.2s, color 0.2s'
+                          }}
+                        >
+                          <MoreVertical size={16} />
+                        </button>
+                        {activeMenu === conv.id && (
+                          <div style={{
+                            position: 'absolute',
+                            right: 0,
+                            top: '100%',
+                            backgroundColor: 'var(--card)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '10px',
+                            padding: '4px',
+                            zIndex: 100,
+                            minWidth: '120px',
+                            boxShadow: '0 10px 25px -5px rgba(0,0,0,0.4)'
+                          }}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmDeleteConv(conv);
+                                setActiveMenu(null);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '8px 12px',
+                                backgroundColor: 'transparent',
+                                border: 'none',
+                                color: '#EF4444',
+                                fontSize: '11px',
+                                fontWeight: '800',
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                                borderRadius: '6px',
+                                textTransform: 'uppercase'
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              <div style={{ marginTop: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsCreatingGroup(true)}
+                  className="mvp-ghost-btn"
+                >
+                  <Users size={15} />
+                  Create New Group
                 </button>
-              ))}
-              <button
-                onClick={() => setIsCreatingGroup(true)}
-                style={{
-                  width: '100%',
-                  padding: '1rem',
-                  borderRadius: '1rem',
-                  border: '1px dashed #1E293B',
-                  backgroundColor: 'transparent',
-                  color: 'var(--accent)',
-                  fontSize: '10px',
-                  fontWeight: '900',
-                  textTransform: 'uppercase',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px'
-                }}
-              >
-                <Users size={16} />
-                Create New Group
-              </button>
+              </div>
             </div>
 
             {/* User Profile (Desktop only or Mobile List) */}
-            <div style={{ padding: '1.5rem', borderTop: '1px solid #1E293B', backgroundColor: 'rgba(0, 0, 0, 0.1)', marginBottom: isMobile ? '80px' : '0' }}>
+            <div style={{
+              padding: '1rem 1.25rem',
+              borderTop: '1px solid var(--border)',
+              backgroundColor: 'rgba(15, 23, 42, 0.35)',
+              marginBottom: isMobile ? '80px' : '0'
+            }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  backgroundColor: 'var(--accent)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: '900',
-                  color: 'white',
-                  fontSize: '12px'
-                }}>
-                  {user?.email?.[0].toUpperCase()}
+                <div style={{ position: 'relative', flexShrink: 0 }}>
+                  <div style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '11px',
+                    backgroundColor: 'var(--accent)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '900',
+                    color: 'white',
+                    fontSize: '13px',
+                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.35)'
+                  }}>
+                    {user?.email?.[0].toUpperCase()}
+                  </div>
+                  <span style={{
+                    position: 'absolute',
+                    bottom: -1,
+                    right: -1,
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    backgroundColor: '#4ADE80',
+                    border: '2px solid var(--card)'
+                  }} />
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <p style={{ fontSize: '10px', fontWeight: '900', color: 'white', textTransform: 'uppercase', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <p style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {user?.email?.split('@')[0]}
                   </p>
-                  <p style={{ fontSize: '9px', fontWeight: '900', color: '#94A3B8', textTransform: 'uppercase', margin: 0 }}>Active Session</p>
+                  <p style={{ fontSize: '10px', fontWeight: '700', color: '#4ADE80', margin: 0 }}>Online • Active Session</p>
                 </div>
               </div>
             </div>
@@ -1049,319 +1234,374 @@ const handleAvatarClick = (isGroup: boolean) => {
             right: 0,
             bottom: 0,
             zIndex: isMobile ? 100 : 1,
-            height: '100%'
+            height: '100%',
+            minWidth: 0
           }}>
             {currentChat ? (
               <>
                 {/* Chat Header */}
                 <header style={{
-                  height: '80px',
-                  borderBottom: '1px solid #1E293B',
+                  height: '72px',
+                  borderBottom: '1px solid var(--border)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: isMobile ? '0 1.5rem' : '0 2rem',
-                  backgroundColor: 'rgba(15, 23, 42, 0.5)'
+                  padding: isMobile ? '0 1rem' : '0 1.75rem',
+                  backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                  backdropFilter: 'blur(12px)',
+                  flexShrink: 0
                 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem', minWidth: 0 }}>
                     {isMobile && (
                       <button
+                        type="button"
                         onClick={() => setMobileView('list')}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--accent)',
-                          cursor: 'pointer',
-                          padding: '8px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          marginRight: '-0.5rem'
-                        }}
+                        className="mvp-icon-btn"
+                        style={{ width: '36px', height: '36px', flexShrink: 0 }}
+                        aria-label="Back to Inboxes"
                       >
-                        <ShieldCheck size={20} style={{ transform: 'rotate(90deg)' }} />
+                        <ArrowLeft size={18} />
                       </button>
                     )}
                     <div
-      onClick={() => handleAvatarClick(currentChat.is_group)}
-	  style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '14px',
-                      backgroundColor: '#0F172A',
-                      border: '1px solid #1E293B',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'hidden'
-                    }}>
+                      onClick={() => handleAvatarClick(currentChat.is_group)}
+                      style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '13px',
+                        backgroundColor: 'var(--card)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        cursor: currentChat.is_group ? 'default' : 'pointer',
+                        flexShrink: 0
+                      }}>
                       {currentChat.avatar_url ? (
                         <img src={currentChat.avatar_url} alt={currentChat.display_name}
-  onError={(e) => {
-    e.currentTarget.onerror = null // stop looping
-    e.currentTarget.src = "https://cdn.vectorstock.com/i/thumbs/27/89/client-flat-icon-vector-15222789.jpg"
-  }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (                  
-  <Users size={20} style={{ color: 'var(--accent)' }} />
+                          onError={(e) => {
+                            e.currentTarget.onerror = null
+                            e.currentTarget.src = "https://cdn.vectorstock.com/i/thumbs/27/89/client-flat-icon-vector-15222789.jpg"
+                          }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        currentChat.is_group ? <Users size={20} style={{ color: 'var(--accent)' }} /> : <User size={20} style={{ color: 'var(--accent)' }} />
                       )}
                     </div>
-                    <div>
-                      <h3 style={{ fontSize: '12px', fontWeight: '900', color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <h3 style={{
+                        fontSize: '14px',
+                        fontWeight: '800',
+                        color: 'var(--text)',
+                        margin: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}>
                         {currentChat.display_name}
                       </h3>
-                      <p style={{
-                        fontSize: '9px',
-                        fontWeight: '900',
-                        textTransform: 'uppercase',
-                        color: '#4ADE80',
-                        margin: '2px 0 0 0',
-                        letterSpacing: '1px'
-                      }}>
-                        Live Connection Active
-                      </p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                        <span className="mvp-pulse-dot" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#4ADE80' }} />
+                        <p style={{
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          color: '#4ADE80',
+                          margin: 0,
+                          letterSpacing: '0.04em'
+                        }}>
+                          Live Connection Active
+                        </p>
+                      </div>
                     </div>
                   </div>
                   {!isMobile && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       {selectionMode ? (
                         <>
-                          <button onClick={handleCopySelected} title="COPY" style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer' }}><Copy size={20} /></button>
-                          <button onClick={handleDeleteSelected} title="DELETE" style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer' }}><Trash2 size={20} /></button>
-                          <button onClick={() => { setSelectionMode(false); setSelectedMessageIds([]); }} style={{ fontSize: '10px', color: '#64748B', background: 'transparent', border: 'none', cursor: 'pointer' }}>CANCEL</button>
+                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', marginRight: '4px' }}>
+                            {selectedMessageIds.length} selected
+                          </span>
+                          <button type="button" onClick={handleCopySelected} title="COPY" className="mvp-icon-btn" style={{ padding: '7px 10px' }}><Copy size={16} /></button>
+                          <button type="button" onClick={handleDeleteSelected} title="DELETE" className="mvp-icon-btn" style={{ padding: '7px 10px', color: '#EF4444', borderColor: 'rgba(239, 68, 68, 0.35)', background: 'rgba(239, 68, 68, 0.1)' }}><Trash2 size={16} /></button>
+                          <button type="button" onClick={() => { setSelectionMode(false); setSelectedMessageIds([]); }} style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', background: 'transparent', border: '1px solid var(--border)', borderRadius: '10px', padding: '7px 12px', cursor: 'pointer' }}>Cancel</button>
                         </>
                       ) : (
-                        <ShieldCheck size={20} style={{ color: '#1E293B' }} />
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 10px',
+                          borderRadius: '999px',
+                          border: '1px solid var(--border)',
+                          backgroundColor: 'rgba(59, 130, 246, 0.06)'
+                        }}>
+                          <ShieldCheck size={15} style={{ color: 'var(--accent)' }} />
+                          <span style={{ fontSize: '10px', fontWeight: '700', color: '#94A3B8', letterSpacing: '0.05em' }}>E2E</span>
+                        </div>
                       )}
                     </div>
                   )}
                   {isMobile && selectionMode && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <button onClick={handleCopySelected} style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer' }}><Copy size={20} /></button>
-                      <button onClick={handleDeleteSelected} style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer' }}><Trash2 size={20} /></button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <button type="button" onClick={handleCopySelected} className="mvp-icon-btn" style={{ width: '34px', height: '34px' }}><Copy size={16} /></button>
+                      <button type="button" onClick={handleDeleteSelected} className="mvp-icon-btn" style={{ width: '34px', height: '34px', color: '#EF4444', background: 'rgba(239,68,68,0.1)' }}><Trash2 size={16} /></button>
+                      <button type="button" onClick={() => { setSelectionMode(false); setSelectedMessageIds([]); }} className="mvp-icon-btn" style={{ width: '34px', height: '34px', color: '#94A3B8' }}><X size={16} /></button>
                     </div>
                   )}
                 </header>
 
                 {/* Messages List */}
                 <div
-  ref={messagesContainerRef}
-  onScroll={handleScroll}
-  style={{
-    flex: 1,
-    overflowY: 'auto',
-    padding: '2rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1.5rem'
-  }}
->
-  {messages.map(msg =>{
-  const isMe = msg.isMine;
-  const isSelected = selectedMessageIds.includes(msg.id);
+                  ref={messagesContainerRef}
+                  onScroll={handleScroll}
+                  className="custom-scrollbar"
+                  style={{
+                    flex: 1,
+                    overflowY: 'auto',
+                    padding: isMobile ? '1.25rem 1rem' : '1.5rem 2rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.85rem',
+                    backgroundImage: 'radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px)',
+                    backgroundSize: '22px 22px'
+                  }}
+                >
+                  {messages.length === 0 ? (
+                    <div style={{ margin: 'auto', textAlign: 'center', opacity: 0.65, padding: '2rem' }}>
+                      <MessageSquare size={36} style={{ color: 'var(--accent)', marginBottom: '10px', opacity: 0.7 }} />
+                      <p style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text)', margin: '0 0 4px' }}>No messages yet</p>
+                      <p style={{ fontSize: '11px', color: '#64748B', margin: 0 }}>Send a message below to start the conversation.</p>
+                    </div>
+                  ) : messages.map(msg => {
+                    const isMe = msg.isMine;
+                    const isSelected = selectedMessageIds.includes(msg.id);
 
-  return (
-    <div
-      key={msg.id}
-      onClick={() => selectionMode && toggleMessageSelection(msg.id)}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        toggleMessageSelection(msg.id);
-      }}
-      style={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start', cursor: 'pointer' }}
-    >
-        <div style={{
-          maxWidth: isMobile ? '85%' : '70%',
-          padding: '1.25rem 1.5rem',
-          borderRadius: '1.5rem',
-          border: isSelected ? '2px solid var(--accent)' : '2px solid',
-          backgroundColor: isMe ? 'var(--accent)' : '#1E293B',
-          borderColor: isMe ? (isSelected ? 'white' : 'var(--accent)') : (isSelected ? 'var(--accent)' : '#1E293B'),
-          color: 'white',
-          position: 'relative',
-          borderBottomRightRadius: isMe ? '0px' : '1.5rem',
-          borderBottomLeftRadius: !isMe ? '0px' : '1.5rem',
-          boxShadow: isMe ? '0 10px 15px -3px rgba(59, 130, 246, 0.2)' : 'none',
-          opacity: selectionMode && !isSelected ? 0.6 : 1,
-          transform: isSelected ? 'scale(1.02)' : 'scale(1)',
-          transition: 'all 0.2s',
-          overflow: 'hidden'
-        }}>
-          {currentChat.is_group && !isMe && msg.senderName && (
-            <div style={{ 
-              fontSize: '10px', 
-              fontWeight: '900', 
-              color: 'var(--accent)', 
-              marginBottom: '4px',
-              textTransform: 'uppercase'
-            }}>
-              {msg.senderName}
-            </div>
-          )}
-          {msg.message_type === 'image' && msg.media_url && (
-            <div style={{ marginBottom: '10px', borderRadius: '12px', overflow: 'hidden' }}>
-              <img src={msg.media_url} alt="Media" style={{ width: '100%', maxHeight: '300px', objectFit: 'cover' }} />
-            </div>
-          )}
-          {msg.message_type === 'video' && msg.media_url && (
-            <div style={{ marginBottom: '10px', borderRadius: '12px', overflow: 'hidden' }}>
-              <video src={msg.media_url} controls style={{ width: '100%', maxHeight: '300px' }} />
-            </div>
-          )}
-          {msg.message_type === 'audio' && msg.media_url && (
-            <div style={{ marginBottom: '10px' }}>
-              <audio src={msg.media_url} controls style={{ width: '100%' }} />
-            </div>
-          )}
-          {msg.message_type === 'file' && msg.media_url && (
-            <div style={{ 
-              marginBottom: '10px', 
-              padding: '10px', 
-              backgroundColor: 'rgba(0,0,0,0.1)', 
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px'
-            }}>
-              <FileText size={24} />
-              <div style={{ flex: 1, overflow: 'hidden' }}>
-                <p style={{ fontSize: '12px', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Attachment
-                </p>
-              </div>
-              <a href={msg.media_url} target="_blank" rel="noopener noreferrer" style={{ color: 'white' }}>
-                <Download size={20} />
-              </a>
-            </div>
-          )}
+                    return (
+                      <div
+                        key={msg.id}
+                        onClick={() => selectionMode && toggleMessageSelection(msg.id)}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          toggleMessageSelection(msg.id);
+                        }}
+                        style={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start', cursor: 'pointer' }}
+                      >
+                        <div style={{
+                          maxWidth: isMobile ? '84%' : '68%',
+                          padding: '0.85rem 1.15rem',
+                          borderRadius: '18px',
+                          border: isSelected ? '2px solid var(--accent)' : '1px solid',
+                          backgroundColor: isMe ? 'var(--accent)' : 'var(--card)',
+                          borderColor: isMe ? (isSelected ? 'white' : 'var(--accent)') : (isSelected ? 'var(--accent)' : 'var(--border)'),
+                          color: isMe ? 'white' : 'var(--text)',
+                          position: 'relative',
+                          borderBottomRightRadius: isMe ? '4px' : '18px',
+                          borderBottomLeftRadius: !isMe ? '4px' : '18px',
+                          boxShadow: isMe ? '0 8px 20px -6px rgba(59, 130, 246, 0.4)' : '0 4px 12px -4px rgba(0, 0, 0, 0.25)',
+                          opacity: selectionMode && !isSelected ? 0.55 : 1,
+                          transform: isSelected ? 'scale(1.015)' : 'scale(1)',
+                          transition: 'all 0.18s ease',
+                          overflow: 'hidden'
+                        }}>
+                          {currentChat.is_group && !isMe && msg.senderName && (
+                            <div style={{
+                              fontSize: '10px',
+                              fontWeight: '800',
+                              color: 'var(--accent)',
+                              marginBottom: '4px',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.04em'
+                            }}>
+                              {msg.senderName}
+                            </div>
+                          )}
+                          {msg.message_type === 'image' && msg.media_url && (
+                            <div style={{ marginBottom: '8px', borderRadius: '12px', overflow: 'hidden' }}>
+                              <img src={msg.media_url} alt="Media" style={{ width: '100%', maxHeight: '300px', objectFit: 'cover' }} />
+                            </div>
+                          )}
+                          {msg.message_type === 'video' && msg.media_url && (
+                            <div style={{ marginBottom: '8px', borderRadius: '12px', overflow: 'hidden' }}>
+                              <video src={msg.media_url} controls style={{ width: '100%', maxHeight: '300px' }} />
+                            </div>
+                          )}
+                          {msg.message_type === 'audio' && msg.media_url && (
+                            <div style={{ marginBottom: '8px' }}>
+                              <audio src={msg.media_url} controls style={{ width: '100%' }} />
+                            </div>
+                          )}
+                          {msg.message_type === 'file' && msg.media_url && (
+                            <div style={{
+                              marginBottom: '8px',
+                              padding: '10px',
+                              backgroundColor: 'rgba(0,0,0,0.15)',
+                              borderRadius: '12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px'
+                            }}>
+                              <FileText size={22} />
+                              <div style={{ flex: 1, overflow: 'hidden' }}>
+                                <p style={{ fontSize: '12px', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', margin: 0 }}>
+                                  Attachment
+                                </p>
+                              </div>
+                              <a href={msg.media_url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
+                                <Download size={18} />
+                              </a>
+                            </div>
+                          )}
 
-          {msg.content && (
-            <p style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '500', lineHeight: '1.5', margin: 0 }}>
-              {msg.content}
-            </p>
-          )}
+                          {msg.content && (
+                            <p style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '500', lineHeight: '1.5', margin: 0, wordBreak: 'break-word' }}>
+                              {msg.content}
+                            </p>
+                          )}
 
-          <p style={{
-            fontSize: '8px',
-            fontWeight: '900',
-            textTransform: 'uppercase',
-            opacity: 0.5,
-            marginTop: '8px',
-            textAlign: isMe ? 'right' : 'left'
-          }}>
-            {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            {msg.status && isMe && (
-              <>
-                <span style={{ marginLeft: '8px', fontSize: '10px' }}>
-                  {msg.status === "sending" && <Loader2 size={16} className="animate-spin" />}
-                  {msg.status === "sent" && <Check size={16} />}
-                  {msg.status === "failed" && <AlertCircle size={16} />}
-                  {msg.status === "delivered" && <CheckCheck size={16} />}
-                  {msg.status === "seen" && <CheckCircle size={16} />}
-                </span>
-                {msg.status === "failed" && (
-                  <button
-                    onClick={() => processOutgoingQueue()}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '18px', padding: 0, lineHeight: 1 }}
-                    title="Retry Sending"
-                  >
-                    🔄
-                  </button>
-                )}
-              </>
-            )}
-          </p>
-        </div>
-    </div>
-  );
-})}
-  <div ref={messagesEndRef} />
-</div>
+                          <div style={{
+                            fontSize: '10px',
+                            fontWeight: '700',
+                            opacity: 0.72,
+                            marginTop: '6px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: isMe ? 'flex-end' : 'flex-start',
+                            gap: '5px'
+                          }}>
+                            <span>{new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            {msg.status && isMe && (
+                              <>
+                                <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                                  {msg.status === "sending" && <Loader2 size={13} className="animate-spin" />}
+                                  {msg.status === "sent" && <Check size={13} />}
+                                  {msg.status === "failed" && <AlertCircle size={13} color="#FCA5A5" />}
+                                  {msg.status === "delivered" && <CheckCheck size={13} />}
+                                  {msg.status === "seen" && <CheckCircle size={13} />}
+                                </span>
+                                {msg.status === "failed" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => processOutgoingQueue()}
+                                    style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '12px', padding: 0, lineHeight: 1 }}
+                                    title="Retry Sending"
+                                  >
+                                    🔄
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={messagesEndRef} />
+                </div>
 
                 {/* Input Area */}
-                <div style={{ padding: isMobile ? '1rem' : '1.5rem', borderTop: '1px solid #1E293B', backgroundColor: 'rgba(15, 23, 42, 0.5)', paddingBottom: isMobile ? '24%' : '0'}}>
+                <div style={{
+                  padding: isMobile ? '0.85rem 1rem' : '1rem 1.5rem',
+                  borderTop: '1px solid var(--border)',
+                  backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                  backdropFilter: 'blur(12px)',
+                  paddingBottom: isMobile ? '96px' : '1rem',
+                  flexShrink: 0
+                }}>
                   {filePreview && (
                     <div style={{ marginBottom: '10px', position: 'relative', width: 'fit-content' }}>
-                      <img src={filePreview} alt="Preview" style={{ maxHeight: '100px', borderRadius: '8px', border: '2px solid var(--accent)' }} />
-                      <button onClick={() => { setSelectedFile(null); setFilePreview(null); }} style={{ position: 'absolute', top: '-8px', right: '-8px', background: '#EF4444', color: 'white', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', fontSize: '12px' }}>×</button>
+                      <img src={filePreview} alt="Preview" style={{ maxHeight: '100px', borderRadius: '10px', border: '2px solid var(--accent)' }} />
+                      <button type="button" onClick={() => { setSelectedFile(null); setFilePreview(null); }} style={{ position: 'absolute', top: '-8px', right: '-8px', background: '#EF4444', color: 'white', border: 'none', borderRadius: '50%', width: '22px', height: '22px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>×</button>
                     </div>
                   )}
                   {selectedFile && !filePreview && (
-                    <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px', backgroundColor: 'rgba(59, 130, 246, 0.1)', borderRadius: '8px', width: 'fit-content' }}>
+                    <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', backgroundColor: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '10px', width: 'fit-content' }}>
                       <FileText size={16} style={{ color: 'var(--accent)' }} />
-                      <span style={{ fontSize: '10px', color: 'white' }}>{selectedFile.name}</span>
-                      <button onClick={() => setSelectedFile(null)} style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer' }}>×</button>
+                      <span style={{ fontSize: '11px', color: 'var(--text)', fontWeight: '600' }}>{selectedFile.name}</span>
+                      <button type="button" onClick={() => setSelectedFile(null)} style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
                     </div>
                   )}
                   <form
-  onSubmit={handleSendMessage}
-  style={{ display: 'flex', gap: '10px', alignItems: 'center' }}
->
-  <input
-    type="file"
-    ref={fileInputRef}
-    hidden
-    onChange={handleFileSelect}
-  />
+                    onSubmit={handleSendMessage}
+                    style={{ display: 'flex', gap: '10px', alignItems: 'center' }}
+                  >
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      hidden
+                      onChange={handleFileSelect}
+                    />
 
-  {/* Input wrapper */}
-  <div style={{ position: 'relative', flex: 1 }}>
-    <input
-      placeholder="Enter Message..."
-      style={{
-        width: '100%',
-        backgroundColor: 'var(--bg)',
-        border: '1px solid #1E293B',
-        borderRadius: '20px',
-        padding: '1rem 3.5rem 1rem 1.5rem', // 👈 extra right padding
-        fontSize: '11px',
-        fontWeight: '700',
-        color: 'var(--text)',
-        outline: 'none',
-        letterSpacing: '0.05em'
-      }}
-      value={newMessage}
-      onChange={(e) => setNewMessage(e.target.value)}
-    />
+                    {/* Input wrapper */}
+                    <div className="mvp-input-shell" style={{ flex: 1, borderRadius: '18px', padding: '0.3rem 0.45rem 0.3rem 1rem' }}>
+                      <input
+                        placeholder="Type a message..."
+                        style={{
+                          flex: 1,
+                          backgroundColor: 'transparent',
+                          border: 'none',
+                          padding: '0.6rem 0',
+                          fontSize: '13px',
+                          fontWeight: '500',
+                          color: 'var(--text)',
+                          outline: 'none',
+                          minWidth: 0
+                        }}
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                      />
 
-    {/* Attach button inside input */}
-    <button
-      type="button"
-      onClick={() => fileInputRef.current?.click()}
-      style={{
-        position: 'absolute',
-        right: '8px', // 👈 small right padding
-        top: '50%',
-        transform: 'translateY(-50%)',
-        width: '36px',
-        height: '36px',
-        backgroundColor: 'transparent',
-        border: 'none',
-        color: 'var(--text)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        cursor: 'pointer'
-      }}
-    >
-      <Paperclip size={20} />
-    </button>
-  </div>
+                      {/* Attach button inside input */}
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="mvp-icon-btn"
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          backgroundColor: 'transparent',
+                          border: 'none',
+                          color: '#94A3B8',
+                          flexShrink: 0
+                        }}
+                        title="Attach File"
+                      >
+                        <Paperclip size={18} />
+                      </button>
+                    </div>
 
-  {/* Send button */}
-  <button
-    type="submit"
-    disabled={isSending || (!newMessage.trim() && !selectedFile)}
-    className="enable-btn"
-  >
-    <Send size={20} />
-  </button>
-</form>
+                    {/* Send button */}
+                    <button
+                      type="submit"
+                      disabled={isSending || (!newMessage.trim() && !selectedFile)}
+                      className="enable-btn"
+                      title="Send Message"
+                    >
+                      <Send size={18} />
+                    </button>
+                  </form>
                 </div>
               </>
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0.1 }}>
-                <MessageSquare size={80} style={{ color: '#94A3B8', marginBottom: '1.5rem' }} />
-                <p style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5em', textAlign: 'center', color: '#94A3B8' }}>
-                  Select Identity to<br />Commence Realtime Data
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', textAlign: 'center' }}>
+                <div style={{
+                  width: '84px',
+                  height: '84px',
+                  borderRadius: '26px',
+                  backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                  border: '1px solid rgba(59, 130, 246, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '1.25rem',
+                  boxShadow: '0 0 32px rgba(59, 130, 246, 0.12)'
+                }}>
+                  <MessageSquare size={36} style={{ color: 'var(--accent)' }} />
+                </div>
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--text)', margin: '0 0 6px' }}>
+                  Select a Conversation
+                </h3>
+                <p style={{ fontSize: '12px', color: '#64748B', margin: 0, maxWidth: '280px', lineHeight: 1.5 }}>
+                  Choose an existing chat from your inbox or search a mobile number to start messaging.
                 </p>
               </div>
             )}
@@ -1626,23 +1866,24 @@ const handleAvatarClick = (isGroup: boolean) => {
   return (
     <div style={{
       backgroundColor: 'var(--bg)',
+      backgroundImage: 'radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.08), transparent 45%), radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.06), transparent 45%)',
       height: '100vh',
       width: '100vw',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: isMobile ? '0' : '1.5rem',
+      padding: isMobile ? '0' : '1.25rem',
       fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
       <div style={{
         width: '100%',
         height: '100%',
-        maxWidth: isMobile ? 'none' : '1200px',
-        maxHeight: isMobile ? 'none' : '800px',
-        backgroundColor: '#0F172A',
-        border: isMobile ? 'none' : '2px solid #1E293B',
-        borderRadius: isMobile ? '0' : '2rem',
-        boxShadow: isMobile ? 'none' : '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+        maxWidth: isMobile ? 'none' : '1360px',
+        maxHeight: isMobile ? 'none' : '880px',
+        backgroundColor: 'var(--bg)',
+        border: isMobile ? 'none' : '1px solid var(--border)',
+        borderRadius: isMobile ? '0' : '1.75rem',
+        boxShadow: isMobile ? 'none' : '0 25px 60px -15px rgba(0, 0, 0, 0.6)',
         display: 'flex',
         overflow: 'hidden',
         position: 'relative'
@@ -1650,69 +1891,102 @@ const handleAvatarClick = (isGroup: boolean) => {
         {/* Navigation Rail (Desktop Far Left) / Bottom Nav (Mobile) */}
         {!isMobile ? (
           <nav style={{
-            width: '80px',
+            width: '84px',
             backgroundColor: 'var(--card)',
-            borderRight: '1px solid var(--card)',
+            borderRight: '1px solid var(--border)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            padding: '2.5rem 0',
-            gap: '2.5rem',
+            padding: '1.25rem 0',
+            gap: '0.75rem',
             zIndex: 50,
             flexShrink: 0
           }}>
+            {/* Brand Emblem */}
+            <div style={{
+              width: '42px',
+              height: '42px',
+              borderRadius: '14px',
+              background: 'linear-gradient(135deg, var(--accent), #2563EB)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: '900',
+              fontSize: '15px',
+              letterSpacing: '0.05em',
+              marginBottom: '1rem',
+              boxShadow: '0 8px 20px -6px rgba(59, 130, 246, 0.65)'
+            }}>
+              S
+            </div>
+
             {[
               { icon: MessageSquare, id: 0, label: 'DATA' },
               { icon: ClipboardCheck, id: 1, label: 'TASKS' },
               { icon: Phone, id: 2, label: 'CALLS' },
               { icon: ImageIcon, id: 3, label: 'POSTS' },
               { icon: Smile, id: 4, label: 'PROFILE' }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setSelectedTab(tab.id)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: selectedTab === tab.id ? 'var(--accent)' : '#64748B',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '8px',
-                  transition: 'all 0.2s',
-                  outline: 'none',
-                  width: '100%'
-                }}
-              >
-                <div style={{ position: 'relative' }}>
-                  <tab.icon size={22} style={{
-                    filter: selectedTab === tab.id ? 'drop-shadow(0 0 12px rgba(59, 130, 246, 0.5))' : 'none'
-                  }} />
-                  {((tab.id === 0 && totalUnread > 0) || (tab.id === 2 && globalCallState === 'RINGING')) && (
-                    <div style={{
-                      position: 'absolute',
-                      top: -2,
-                      right: -2,
-                      width: '8px',
-                      height: '8px',
-                      backgroundColor: '#EF4444',
-                      borderRadius: '50%',
-                      boxShadow: '0 0 4px rgba(239, 68, 68, 0.5)'
+            ].map((tab) => {
+              const isActive = selectedTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedTab(tab.id)}
+                  className="mvp-nav-tab"
+                  data-active={isActive}
+                >
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <tab.icon size={21} style={{
+                      filter: isActive ? 'drop-shadow(0 0 10px rgba(59, 130, 246, 0.55))' : 'none'
                     }} />
-                  )}
-                </div>
-                <span style={{
-                  fontSize: '8px',
-                  fontWeight: '900',
-                  textTransform: 'uppercase',
-                  letterSpacing: '1px',
-                  opacity: selectedTab === tab.id ? 1 : 0.5
-                }}>
-                  {tab.label}
-                </span>
-              </button>
-            ))}
+                    {tab.id === 0 && totalUnread > 0 && (
+                      <div style={{
+                        position: 'absolute',
+                        top: -6,
+                        right: -9,
+                        minWidth: '16px',
+                        height: '16px',
+                        padding: '0 4px',
+                        backgroundColor: '#EF4444',
+                        color: 'white',
+                        borderRadius: '999px',
+                        fontSize: '9px',
+                        fontWeight: '900',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 0 8px rgba(239, 68, 68, 0.65)'
+                      }}>
+                        {totalUnread > 99 ? '99+' : totalUnread}
+                      </div>
+                    )}
+                    {tab.id === 2 && globalCallState === 'RINGING' && (
+                      <div className="mvp-pulse-dot" style={{
+                        position: 'absolute',
+                        top: -3,
+                        right: -3,
+                        width: '9px',
+                        height: '9px',
+                        backgroundColor: '#EF4444',
+                        borderRadius: '50%',
+                        boxShadow: '0 0 8px rgba(239, 68, 68, 0.8)'
+                      }} />
+                    )}
+                  </div>
+                  <span style={{
+                    fontSize: '9px',
+                    fontWeight: isActive ? '900' : '700',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.08em',
+                    opacity: isActive ? 1 : 0.72
+                  }}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </nav>
         ) : (
           <nav style={{
@@ -1720,14 +1994,15 @@ const handleAvatarClick = (isGroup: boolean) => {
             bottom: 0,
             left: 0,
             right: 0,
-            height: '80px',
-            backgroundColor: '#0F172A',
-            borderTop: '1px solid #1E293B',
+            height: '76px',
+            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+            backdropFilter: 'blur(16px)',
+            borderTop: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-around',
             zIndex: 1000,
-            padding: '0 1rem'
+            padding: '0 0.5rem'
           }}>
             {[
               { icon: MessageSquare, id: 0, label: 'DATA' },
@@ -1735,50 +2010,45 @@ const handleAvatarClick = (isGroup: boolean) => {
               { icon: Phone, id: 2, label: 'CALLS' },
               { icon: ImageIcon, id: 3, label: 'POSTS' },
               { icon: Smile, id: 4, label: 'PROFILE' }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setSelectedTab(tab.id)
-                  if (tab.id === 0) setMobileView('list')
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: selectedTab === tab.id ? 'var(--accent)' : '#64748B',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '4px',
-                  outline: 'none'
-                }}
-              >
-                <div style={{ position: 'relative' }}>
-                  <tab.icon size={20} />
-                  {((tab.id === 0 && totalUnread > 0) || (tab.id === 2 && globalCallState === 'RINGING')) && (
-                    <div style={{
-                      position: 'absolute',
-                      top: -2,
-                      right: -2,
-                      width: '8px',
-                      height: '8px',
-                      backgroundColor: '#EF4444',
-                      borderRadius: '50%',
-                      boxShadow: '0 0 4px rgba(239, 68, 68, 0.5)'
-                    }} />
-                  )}
-                </div>
-                <span style={{
-                  fontSize: '8px',
-                  fontWeight: '900',
-                  textTransform: 'uppercase',
-                  letterSpacing: '1px'
-                }}>
-                  {tab.label}
-                </span>
-              </button>
-            ))}
+            ].map((tab) => {
+              const isActive = selectedTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTab(tab.id)
+                    if (tab.id === 0) setMobileView('list')
+                  }}
+                  className="mvp-mobile-tab"
+                  data-active={isActive}
+                >
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <tab.icon size={20} />
+                    {((tab.id === 0 && totalUnread > 0) || (tab.id === 2 && globalCallState === 'RINGING')) && (
+                      <div className={tab.id === 2 ? 'mvp-pulse-dot' : ''} style={{
+                        position: 'absolute',
+                        top: -3,
+                        right: -4,
+                        width: '8px',
+                        height: '8px',
+                        backgroundColor: '#EF4444',
+                        borderRadius: '50%',
+                        boxShadow: '0 0 6px rgba(239, 68, 68, 0.65)'
+                      }} />
+                    )}
+                  </div>
+                  <span style={{
+                    fontSize: '9px',
+                    fontWeight: isActive ? '900' : '700',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em'
+                  }}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </nav>
         )}
 

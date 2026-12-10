@@ -132,6 +132,12 @@ export function useMessages(user: any, currentChat: any) {
 
         setMessages([]);
         setOffset(0);
+
+        if (currentChat.isDraft) {
+            setHasMore(false);
+            return;
+        }
+
         setHasMore(true);
 
         const loadInitialMessages = async () => {
@@ -399,7 +405,7 @@ export function useMessages(user: any, currentChat: any) {
     }, [user?.id]);
 
     const processOutgoingQueue = useCallback(async () => {
-        if (!currentChatRef.current || !userRef.current) return
+        if (!currentChatRef.current || currentChatRef.current.isDraft || !userRef.current) return
 
         const pending = await getPendingMessages(currentChatRef.current.id)
 
@@ -442,9 +448,10 @@ export function useMessages(user: any, currentChat: any) {
         return () => clearInterval(interval)
     }, [currentChat, processOutgoingQueue])
 
-    const sendMessage = async (messageText: string, file?: File) => {
+    const sendMessage = async (messageText: string, file?: File, overrideConversationId?: string) => {
+        const targetConversationId = overrideConversationId || currentChat?.id
         if (!messageText.trim() && !file) return
-        if (!user || !currentChat) return
+        if (!user || !targetConversationId) return
 
         const messageId = crypto.randomUUID()
         let media_url = ''
@@ -455,7 +462,7 @@ export function useMessages(user: any, currentChat: any) {
             const localUrl = URL.createObjectURL(file)
             const optimisticMsg: Message = {
                 id: messageId,
-                conversation_id: currentChat.id,
+                conversation_id: targetConversationId,
                 isMine: true,
                 content: messageText,
                 created_at: new Date().toISOString(),
@@ -489,7 +496,7 @@ export function useMessages(user: any, currentChat: any) {
 
         const msg: Message = {
             id: messageId,
-            conversation_id: currentChat.id,
+            conversation_id: targetConversationId,
             isMine: true,
             content: messageText,
             created_at: new Date().toISOString(),

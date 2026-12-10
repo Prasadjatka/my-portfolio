@@ -6,46 +6,54 @@ export default function SoulMatchTerms() {
   return (
     <div className="sm-legal-page">
       <div className="sm-legal-card">
-        <div className="sm-legal-badge">Demo / Prototype Notice</div>
         <h1>SoulMatch — Terms &amp; Conditions</h1>
         <p className="sm-legal-updated">Last updated: December 2026</p>
-
-        <div className="sm-legal-alert">
-          <strong>Important:</strong> SoulMatch is a portfolio demonstration project and is{' '}
-          <strong>not a production-ready application yet</strong>. Do not submit sensitive personal,
-          financial, or real-world matchmaking data.
-        </div>
 
         <section>
           <h2>1. Purpose of This Application</h2>
           <p>
             SoulMatch is a matrimonial web application prototype built to demonstrate user
-            registration, fake OTP verification, authentication, and basic profile browsing.
+            registration, simulated OTP verification, authentication, interest tracking, and profile
+            browsing. Any use of this platform must strictly align with the true purpose of
+            matrimony.
           </p>
         </section>
 
         <section>
-          <h2>2. User Accounts &amp; Profiles</h2>
+          <h2>2. Prohibition of Fake or Inappropriate Data</h2>
           <p>
-            You are responsible for the information you enter when creating a profile. Because this
-            is a non-production demo, accounts and profiles may be reset or removed at any time
-            without notice.
+            Uploading fake, misleading, impersonated, offensive, or inappropriate data, photos, or
+            biodata is strictly prohibited and may be illegal under applicable laws. This app must
+            only be used genuinely for the true purpose of matrimony. Accounts found submitting
+            fabricated or inappropriate content are subject to immediate removal.
           </p>
         </section>
 
         <section>
-          <h2>3. Acceptable Use</h2>
+          <h2>3. User Accounts &amp; Non-Production Disclaimer</h2>
           <p>
-            Please use respectful language in your biodata and profile details. Automated scraping,
-            abusive content, or unauthorized access attempts are not permitted.
+            You are responsible for the accuracy and appropriateness of the information you enter.
+            Because this is not a final production-ready app, certain features may behave
+            unexpectedly or remain under active development, and stored profiles or interests may be
+            reset at any time without notice.
           </p>
         </section>
 
         <section>
-          <h2>4. No Warranty</h2>
+          <h2>4. Acceptable Use</h2>
           <p>
-            This application is provided &ldquo;as is&rdquo; for demonstration purposes only, with no
-            guarantees of uptime, match accuracy, or data persistence.
+            Please use respectful language in your biodata and profile details. Harassment,
+            automated scraping, abusive content, or unauthorized access attempts are strictly
+            forbidden.
+          </p>
+        </section>
+
+        <section>
+          <h2>5. No Warranty</h2>
+          <p>
+            This application is provided &ldquo;as is&rdquo; for demonstration and evaluation
+            purposes only, with no guarantees of uptime, bug-free operation, match accuracy, or data
+            persistence.
           </p>
         </section>
 

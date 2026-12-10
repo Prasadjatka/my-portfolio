@@ -248,12 +248,12 @@ export default function QuantumSync() {
   const percentRemaining = Math.max(0, remainingTime / config.timeLimit) * 100;
 
   return (
-    <main style={styles.main}>
-      <div style={styles.stage}>
+    <main className="qs-main" style={styles.main}>
+      <div className="qs-stage" style={styles.stage}>
         
         {/* ==================== STATE 1: INITIAL WELCOME HUB ==================== */}
         {gameState === 'WELCOME' && (
-          <div style={styles.welcomeSplit}>
+          <div className="qs-welcome-split" style={styles.welcomeSplit}>
             <div style={styles.welcomeLeft}>
               <div style={styles.brandPill}>
                 {/* SVG Atom Icon */}
@@ -373,7 +373,20 @@ export default function QuantumSync() {
         )}
 
       </div>
-      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
+      <style>{`
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .qs-main { min-height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+        .qs-stage { width: 100%; max-width: 900px; min-height: 580px; padding: 3rem; border-radius: 32px; }
+        .qs-welcome-split { display: flex; width: 100%; gap: 3rem; align-items: center; flex-direction: row; }
+        button { transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.2s ease !important; }
+        button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+        button:active:not(:disabled) { transform: scale(0.96) !important; }
+        @media (max-width: 768px) {
+          .qs-main { padding: 1rem !important; align-items: flex-start !important; }
+          .qs-stage { padding: 1.5rem !important; min-height: auto !important; border-radius: 22px !important; }
+          .qs-welcome-split { flex-direction: column !important; gap: 1.5rem !important; }
+        }
+      `}</style>
     </main>
   );
 }

@@ -12,7 +12,7 @@ export default function SoulMatch() {
 
   // Registration dialog state
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -27,6 +27,18 @@ export default function SoulMatch() {
   const [biodata, setBiodata] = useState('');
   const [isPublicProfile, setIsPublicProfile] = useState(true);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  // Step 4: Personal & Lifestyle Details
+  const [age, setAge] = useState('');
+  const [gender, setGender] = useState('');
+  const [lookingFor, setLookingFor] = useState('');
+  const [religion, setReligion] = useState('');
+  const [city, setCity] = useState('');
+  const [profession, setProfession] = useState('');
+  const [education, setEducation] = useState('');
+  const [maritalStatus, setMaritalStatus] = useState('Never Married');
+  const [height, setHeight] = useState('');
+  const [motherTongue, setMotherTongue] = useState('');
+  const [diet, setDiet] = useState('');
   const [otp, setOtp] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,6 +52,20 @@ export default function SoulMatch() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginMessage, setLoginMessage] = useState('');
   const [loginError, setLoginError] = useState('');
+
+  // Forgot Password dialog state
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [forgotStage, setForgotStage] = useState<1 | 2 | 3>(1);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotPhone, setForgotPhone] = useState('');
+  const [forgotOtp, setForgotOtp] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotMatchedUuid, setForgotMatchedUuid] = useState<string | null>(null);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState('');
 
   useEffect(() => {
     // Inject FontAwesome globally if not already declared in layout framework layers
@@ -97,6 +123,7 @@ export default function SoulMatch() {
       if (e.key === 'Escape') {
         setIsRegisterOpen(false);
         setIsLoginOpen(false);
+        setIsForgotOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -122,6 +149,17 @@ export default function SoulMatch() {
     setBiodata('');
     setIsPublicProfile(true);
     setAgreeTerms(false);
+    setAge('');
+    setGender('');
+    setLookingFor('');
+    setReligion('');
+    setCity('');
+    setProfession('');
+    setEducation('');
+    setMaritalStatus('Never Married');
+    setHeight('');
+    setMotherTongue('');
+    setDiet('');
     setOtp('');
     setFormError('');
     setIsSubmitting(false);
@@ -138,12 +176,125 @@ export default function SoulMatch() {
   const openLoginModal = (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     setIsRegisterOpen(false);
+    setIsForgotOpen(false);
     setLoginEmail('');
     setLoginPassword('');
     setShowLoginPassword(false);
     setLoginMessage('');
     setLoginError('');
     setIsLoginOpen(true);
+  };
+
+  const openForgotModal = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    setIsLoginOpen(false);
+    setIsRegisterOpen(false);
+    setForgotStage(1);
+    setForgotEmail(loginEmail.trim());
+    setForgotPhone('');
+    setForgotOtp('');
+    setForgotNewPassword('');
+    setForgotConfirmPassword('');
+    setShowForgotPassword(false);
+    setForgotMatchedUuid(null);
+    setForgotError('');
+    setForgotSuccess('');
+    setIsForgotOpen(true);
+  };
+
+  const handleForgotVerifyIdentity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotSuccess('');
+
+    const trimmedEmail = forgotEmail.trim().toLowerCase();
+    const cleanedPhone = forgotPhone.replace(/[\s-]/g, '');
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setForgotError('Please enter your registered email address.');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanedPhone)) {
+      setForgotError('Please enter a valid 10-digit registered mobile number.');
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const { data: profile, error } = await supabase
+        .from('matrimony_profiles')
+        .select('id, email, contact_no')
+        .eq('email', trimmedEmail)
+        .eq('contact_no', cleanedPhone)
+        .maybeSingle();
+
+      if (error || !profile) {
+        setForgotError('No SoulMatch profile found with this email and mobile number.');
+        return;
+      }
+
+      setForgotMatchedUuid(profile.id);
+      setForgotStage(2);
+    } catch {
+      setForgotError('Failed to verify account. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleForgotVerifyOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError('');
+
+    const cleanedOtp = forgotOtp.trim();
+    const expectedOtp = generateExpectedOtp(forgotPhone);
+    if (!/^\d{6}$/.test(cleanedOtp) || cleanedOtp !== expectedOtp) {
+      setForgotError('Invalid OTP. Please enter the correct 6-digit OTP.');
+      return;
+    }
+
+    setForgotStage(3);
+  };
+
+  const handleForgotResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotSuccess('');
+
+    if (forgotNewPassword.length < 6 || forgotNewPassword.length > 29) {
+      setForgotError('Password must be 6 to 29 characters.');
+      return;
+    }
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setForgotError('Passwords do not match.');
+      return;
+    }
+    if (!forgotMatchedUuid) {
+      setForgotError('Session expired. Please start over.');
+      setForgotStage(1);
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const cleanedPhone = forgotPhone.replace(/[\s-]/g, '');
+      const { error } = await supabase.rpc('reset_matrimony_password_by_identity', {
+        p_user_id: forgotMatchedUuid,
+        p_contact_no: cleanedPhone,
+        p_new_password: forgotNewPassword,
+      });
+
+      if (error) {
+        setForgotError(error.message || 'Could not reset password.');
+        return;
+      }
+
+      setForgotSuccess('Password updated successfully! You can now sign in with your new password.');
+    } catch {
+      setForgotError('Failed to reset password. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
   };
 
   const validateStep1 = (): boolean => {
@@ -200,6 +351,7 @@ export default function SoulMatch() {
     if (step === 2) setStep(1);
     if (step === 3) setStep(2);
     if (step === 4) setStep(3);
+    if (step === 5) setStep(4);
   };
 
   const generateExpectedOtp = (phoneNumber: string): string => {
@@ -286,17 +438,44 @@ export default function SoulMatch() {
         setFormError('Please enter a short biodata about yourself.');
         return;
       }
+
+      setStep(4);
+      return;
+    }
+
+    if (step === 4) {
+      const parsedAge = Number(age);
+      if (!age || isNaN(parsedAge) || parsedAge < 18 || parsedAge > 99) {
+        setFormError('Please enter a valid age between 18 and 99.');
+        return;
+      }
+      if (!gender) {
+        setFormError('Please select whether you are registering as a Bride or Groom.');
+        return;
+      }
+      if (!lookingFor) {
+        setFormError('Please select who you are looking for.');
+        return;
+      }
+      if (!city.trim()) {
+        setFormError('Please enter your city / location.');
+        return;
+      }
+      if (!profession.trim()) {
+        setFormError('Please enter your profession.');
+        return;
+      }
       if (!agreeTerms) {
         setFormError('You must agree to the Terms & Conditions and Privacy Policy.');
         return;
       }
 
       setOtp('');
-      setStep(4);
+      setStep(5);
       return;
     }
 
-    if (step !== 4) return;
+    if (step !== 5) return;
 
     const cleanedOtp = otp.trim();
     const expectedOtp = generateExpectedOtp(contactNo);
@@ -355,6 +534,17 @@ export default function SoulMatch() {
             photo_url: photoUrl,
             biodata: biodata.trim(),
             is_public: isPublicProfile,
+            age: age ? Number(age) : null,
+            gender,
+            looking_for: lookingFor,
+            religion,
+            city: city.trim(),
+            profession: profession.trim(),
+            education: education.trim(),
+            marital_status: maritalStatus,
+            height: height.trim(),
+            mother_tongue: motherTongue.trim(),
+            diet,
           },
         ]);
 
@@ -771,13 +961,13 @@ export default function SoulMatch() {
 
             {!isSubmitted ? (
               <>
-                {/* 4-Step Progress Indicator */}
+                {/* 5-Step Progress Indicator */}
                 <div className="sm-stepper">
                   <div className={`sm-step-item ${step >= 1 ? 'active' : ''} ${step > 1 ? 'completed' : ''}`}>
                     <div className="sm-step-circle">
                       {step > 1 ? <i className="fa-solid fa-check"></i> : '1'}
                     </div>
-                    <span>Personal Info</span>
+                    <span>Info</span>
                   </div>
                   <div className={`sm-step-line ${step > 1 ? 'active' : ''}`} />
                   <div className={`sm-step-item ${step >= 2 ? 'active' : ''} ${step > 2 ? 'completed' : ''}`}>
@@ -791,12 +981,19 @@ export default function SoulMatch() {
                     <div className="sm-step-circle">
                       {step > 3 ? <i className="fa-solid fa-check"></i> : '3'}
                     </div>
-                    <span>Profile</span>
+                    <span>Photo</span>
                   </div>
                   <div className={`sm-step-line ${step > 3 ? 'active' : ''}`} />
-                  <div className={`sm-step-item ${step === 4 ? 'active' : ''}`}>
-                    <div className="sm-step-circle">4</div>
-                    <span>Verify OTP</span>
+                  <div className={`sm-step-item ${step >= 4 ? 'active' : ''} ${step > 4 ? 'completed' : ''}`}>
+                    <div className="sm-step-circle">
+                      {step > 4 ? <i className="fa-solid fa-check"></i> : '4'}
+                    </div>
+                    <span>Details</span>
+                  </div>
+                  <div className={`sm-step-line ${step > 4 ? 'active' : ''}`} />
+                  <div className={`sm-step-item ${step === 5 ? 'active' : ''}`}>
+                    <div className="sm-step-circle">5</div>
+                    <span>OTP</span>
                   </div>
                 </div>
 
@@ -1007,6 +1204,189 @@ export default function SoulMatch() {
                         </button>
                       </div>
 
+                      <div className="sm-btn-row">
+                        <button type="button" className="sm-btn-secondary" onClick={handlePreviousStep}>
+                          <i className="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button type="submit" className="sm-btn-primary">
+                          Continue to Details <i className="fa-solid fa-arrow-right"></i>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 4: Matrimonial & Lifestyle Details */}
+                  {step === 4 && (
+                    <div className="sm-step-content">
+                      <div className="sm-row-2">
+                        <div className="sm-field">
+                          <label htmlFor="sm-age">Age *</label>
+                          <div className="sm-input-wrap">
+                            <i className="fa-regular fa-calendar"></i>
+                            <input
+                              id="sm-age"
+                              type="number"
+                              min={18}
+                              max={99}
+                              value={age}
+                              onChange={(e) => setAge(e.target.value)}
+                              placeholder="e.g. 26"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="sm-field">
+                          <label htmlFor="sm-height">Height</label>
+                          <div className="sm-input-wrap">
+                            <i className="fa-solid fa-ruler-vertical"></i>
+                            <input
+                              id="sm-height"
+                              type="text"
+                              value={height}
+                              onChange={(e) => setHeight(e.target.value)}
+                              placeholder={`e.g. 5'8"`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="sm-row-2">
+                        <div className="sm-field">
+                          <label htmlFor="sm-gender">Registering As *</label>
+                          <select
+                            id="sm-gender"
+                            value={gender}
+                            onChange={(e) => setGender(e.target.value)}
+                            className="sm-select"
+                          >
+                            <option value="">Select</option>
+                            <option value="Bride">Bride (Female)</option>
+                            <option value="Groom">Groom (Male)</option>
+                          </select>
+                        </div>
+
+                        <div className="sm-field">
+                          <label htmlFor="sm-looking-for">Looking For *</label>
+                          <select
+                            id="sm-looking-for"
+                            value={lookingFor}
+                            onChange={(e) => setLookingFor(e.target.value)}
+                            className="sm-select"
+                          >
+                            <option value="">Select</option>
+                            <option value="Bride">Bride</option>
+                            <option value="Groom">Groom</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="sm-row-2">
+                        <div className="sm-field">
+                          <label htmlFor="sm-religion">Religion</label>
+                          <select
+                            id="sm-religion"
+                            value={religion}
+                            onChange={(e) => setReligion(e.target.value)}
+                            className="sm-select"
+                          >
+                            <option value="">Select</option>
+                            <option value="Hindu">Hindu</option>
+                            <option value="Muslim">Muslim</option>
+                            <option value="Christian">Christian</option>
+                            <option value="Sikh">Sikh</option>
+                            <option value="Jain">Jain</option>
+                            <option value="Buddhist">Buddhist</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+
+                        <div className="sm-field">
+                          <label htmlFor="sm-marital">Marital Status</label>
+                          <select
+                            id="sm-marital"
+                            value={maritalStatus}
+                            onChange={(e) => setMaritalStatus(e.target.value)}
+                            className="sm-select"
+                          >
+                            <option value="Never Married">Never Married</option>
+                            <option value="Divorced">Divorced</option>
+                            <option value="Widowed">Widowed</option>
+                            <option value="Awaiting Divorce">Awaiting Divorce</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="sm-row-2">
+                        <div className="sm-field">
+                          <label htmlFor="sm-city">City / Location *</label>
+                          <div className="sm-input-wrap">
+                            <i className="fa-solid fa-location-dot"></i>
+                            <input
+                              id="sm-city"
+                              type="text"
+                              value={city}
+                              onChange={(e) => setCity(e.target.value)}
+                              placeholder="e.g. Pune"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="sm-field">
+                          <label htmlFor="sm-profession">Profession *</label>
+                          <div className="sm-input-wrap">
+                            <i className="fa-solid fa-briefcase"></i>
+                            <input
+                              id="sm-profession"
+                              type="text"
+                              value={profession}
+                              onChange={(e) => setProfession(e.target.value)}
+                              placeholder="e.g. Software Engineer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="sm-row-2">
+                        <div className="sm-field">
+                          <label htmlFor="sm-education">Education</label>
+                          <div className="sm-input-wrap">
+                            <i className="fa-solid fa-graduation-cap"></i>
+                            <input
+                              id="sm-education"
+                              type="text"
+                              value={education}
+                              onChange={(e) => setEducation(e.target.value)}
+                              placeholder="e.g. B.Tech / MBA"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="sm-field">
+                          <label htmlFor="sm-tongue">Mother Tongue &amp; Diet</label>
+                          <div className="sm-row-2" style={{ gap: '8px' }}>
+                            <input
+                              id="sm-tongue"
+                              type="text"
+                              value={motherTongue}
+                              onChange={(e) => setMotherTongue(e.target.value)}
+                              placeholder="Language"
+                              className="sm-select"
+                            />
+                            <select
+                              value={diet}
+                              onChange={(e) => setDiet(e.target.value)}
+                              className="sm-select"
+                            >
+                              <option value="">Diet</option>
+                              <option value="Vegetarian">Veg</option>
+                              <option value="Non-Vegetarian">Non-Veg</option>
+                              <option value="Eggetarian">Eggetarian</option>
+                              <option value="Vegan">Vegan</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
                       {/* Agreements Checkbox */}
                       <label className="sm-checkbox-row">
                         <input
@@ -1046,8 +1426,8 @@ export default function SoulMatch() {
                     </div>
                   )}
 
-                  {/* Step 4: Fake OTP Verification */}
-                  {step === 4 && (
+                  {/* Step 5: Fake OTP Verification */}
+                  {step === 5 && (
                     <div className="sm-step-content">
                       <div className="sm-field">
                         <label htmlFor="sm-otp">6-Digit Verification OTP</label>
@@ -1198,6 +1578,23 @@ export default function SoulMatch() {
                   </div>
                 </div>
 
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-6px' }}>
+                  <button
+                    type="button"
+                    onClick={openForgotModal}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#ff4d79',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+
                 <button type="submit" className="sm-btn-primary" disabled={isLoggingIn}>
                   {isLoggingIn ? 'Logging in...' : 'Login'} <i className="fa-solid fa-right-to-bracket"></i>
                 </button>
@@ -1208,6 +1605,182 @@ export default function SoulMatch() {
                     Register Free
                   </button>
                 </p>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Forgot Password Dialog (Fake OTP like SocialMVP) */}
+      {isForgotOpen && (
+        <div
+          className="sm-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgot-modal-title"
+          onClick={() => setIsForgotOpen(false)}
+        >
+          <div className="sm-modal-card sm-modal-card-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="sm-modal-top-bar" />
+            <button
+              type="button"
+              className="sm-modal-close"
+              aria-label="Close forgot password dialog"
+              onClick={() => setIsForgotOpen(false)}
+            >
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+
+            <div className="sm-modal-header">
+              <div className="sm-modal-logo">
+                <i className="fa-solid fa-key"></i>
+              </div>
+              <h2 id="forgot-modal-title">Reset Password</h2>
+              <p>
+                {forgotStage === 1 && 'Verify your registered email & mobile number'}
+                {forgotStage === 2 && 'Enter the 6-digit verification OTP'}
+                {forgotStage === 3 && 'Create a new password for your account'}
+              </p>
+            </div>
+
+            {forgotError && (
+              <div className="sm-alert-error">
+                <i className="fa-solid fa-circle-exclamation"></i>
+                <span>{forgotError}</span>
+              </div>
+            )}
+
+            {forgotSuccess ? (
+              <div className="sm-success-box">
+                <div className="sm-success-icon">
+                  <i className="fa-solid fa-circle-check"></i>
+                </div>
+                <h3>Password Updated!</h3>
+                <p>{forgotSuccess}</p>
+                <button
+                  type="button"
+                  className="sm-btn-primary"
+                  onClick={openLoginModal}
+                >
+                  Back to Login <i className="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            ) : forgotStage === 1 ? (
+              <form onSubmit={handleForgotVerifyIdentity} className="sm-form" noValidate>
+                <div className="sm-field">
+                  <label htmlFor="sm-forgot-email">Registered Email</label>
+                  <div className="sm-input-wrap">
+                    <i className="fa-regular fa-envelope"></i>
+                    <input
+                      id="sm-forgot-email"
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm-field">
+                  <label htmlFor="sm-forgot-phone">Registered Mobile Number</label>
+                  <div className="sm-input-wrap">
+                    <i className="fa-solid fa-phone"></i>
+                    <input
+                      id="sm-forgot-phone"
+                      type="tel"
+                      value={forgotPhone}
+                      onChange={(e) => setForgotPhone(e.target.value)}
+                      placeholder="10-digit mobile number"
+                    />
+                  </div>
+                </div>
+
+                <button type="submit" className="sm-btn-primary" disabled={forgotLoading}>
+                  {forgotLoading ? 'Verifying...' : 'Verify Account'} <i className="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <p className="sm-switch-auth">
+                  Remembered your password?{' '}
+                  <button type="button" onClick={openLoginModal}>
+                    Back to Login
+                  </button>
+                </p>
+              </form>
+            ) : forgotStage === 2 ? (
+              <form onSubmit={handleForgotVerifyOtp} className="sm-form" noValidate>
+                <div className="sm-field">
+                  <label htmlFor="sm-forgot-otp">6-Digit Verification OTP</label>
+                  <div className="sm-input-wrap">
+                    <i className="fa-solid fa-shield-halved"></i>
+                    <input
+                      id="sm-forgot-otp"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={forgotOtp}
+                      onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                    />
+                  </div>
+                  <small style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
+                    Enter the 6-digit verification code for {forgotPhone}.
+                  </small>
+                </div>
+
+                <div className="sm-btn-row">
+                  <button
+                    type="button"
+                    className="sm-btn-secondary"
+                    onClick={() => { setForgotError(''); setForgotStage(1); }}
+                  >
+                    <i className="fa-solid fa-arrow-left"></i> Back
+                  </button>
+                  <button type="submit" className="sm-btn-primary">
+                    Verify OTP <i className="fa-solid fa-arrow-right"></i>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleForgotResetPassword} className="sm-form" noValidate>
+                <div className="sm-field">
+                  <label htmlFor="sm-forgot-new-pass">New Password</label>
+                  <div className="sm-input-wrap">
+                    <i className="fa-solid fa-lock"></i>
+                    <input
+                      id="sm-forgot-new-pass"
+                      type={showForgotPassword ? 'text' : 'password'}
+                      value={forgotNewPassword}
+                      onChange={(e) => setForgotNewPassword(e.target.value)}
+                      placeholder="Min 6 characters"
+                    />
+                    <button
+                      type="button"
+                      className="sm-eye-btn"
+                      aria-label={showForgotPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowForgotPassword(!showForgotPassword)}
+                    >
+                      <i className={`fa-regular ${showForgotPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="sm-field">
+                  <label htmlFor="sm-forgot-confirm-pass">Confirm New Password</label>
+                  <div className="sm-input-wrap">
+                    <i className="fa-solid fa-shield-halved"></i>
+                    <input
+                      id="sm-forgot-confirm-pass"
+                      type={showForgotPassword ? 'text' : 'password'}
+                      value={forgotConfirmPassword}
+                      onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                    />
+                  </div>
+                </div>
+
+                <button type="submit" className="sm-btn-primary" disabled={forgotLoading}>
+                  {forgotLoading ? 'Updating...' : 'Update Password'} <i className="fa-solid fa-check"></i>
+                </button>
               </form>
             )}
           </div>
@@ -2261,6 +2834,23 @@ export default function SoulMatch() {
           text-decoration: underline;
         }
 
+        .sm-select {
+          width: 100%;
+          padding: 11px 12px;
+          border: 1px solid #f0cfd9;
+          border-radius: 10px;
+          font-size: 14px;
+          font-family: inherit;
+          background: #fff;
+          color: #2d2d2d;
+          outline: none;
+          transition: border-color 0.2s ease;
+        }
+
+        .sm-select:focus {
+          border-color: #ff4d79;
+        }
+
         /* Responsive Breakpoints Layer */
         @media (max-width: 768px) {
           .hero-content h1 {
@@ -2285,6 +2875,29 @@ export default function SoulMatch() {
 
           .sm-modal-card {
             padding: 28px 20px 24px;
+          }
+        }
+
+        button, .btn, a {
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+        }
+
+        button:active, .btn:active {
+          transform: scale(0.96);
+        }
+
+        @media (max-width: 640px) {
+          .hero-content h1 {
+            font-size: 32px;
+          }
+          .hero-buttons {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+          }
+          .search-box {
+            padding: 18px;
           }
         }
       `}</style>

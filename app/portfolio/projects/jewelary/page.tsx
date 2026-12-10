@@ -888,6 +888,38 @@ export default function LuxoraJewelry() {
       gap: 15px;
     }
   }
+
+  button, .btn, .add-btn, a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button:active, .btn:active, .add-btn:active {
+    transform: scale(0.96);
+  }
+
+  @media(max-width:640px) {
+    nav {
+      padding: 14px 18px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    nav ul {
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+    .hero {
+      padding: 120px 18px 60px;
+    }
+    .hero h1 {
+      font-size: 2.3rem;
+    }
+    .cards, .grid, .checkout-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
 `}</style>
     </>
   );

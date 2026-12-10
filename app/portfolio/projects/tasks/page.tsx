@@ -832,6 +832,46 @@ export default function TaskFlowPro() {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+button, .filter-btn, .add-btn, .delete-btn, .checkbox-btn {
+  transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:active, .filter-btn:active, .add-btn:active, .delete-btn:active, .checkbox-btn:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 1rem 0.75rem;
+    align-items: flex-start;
+  }
+  .app-container {
+    padding: 1.4rem;
+    margin-top: 0.75rem;
+    border-radius: 22px;
+  }
+  .header {
+    margin-bottom: 1.5rem;
+    gap: 0.75rem;
+  }
+  .header h1 {
+    font-size: 1.55rem;
+  }
+  .input-group, .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filters {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .stats-row {
+    gap: 0.5rem;
+  }
+}
       `}</style>
     </>
   );

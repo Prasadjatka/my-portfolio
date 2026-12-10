@@ -450,9 +450,136 @@ export default function Portfolio() {
 
         .skill-card h3 {
           font-family: var(--font-poppins), 'Poppins', sans-serif;
-          margin-bottom:10px;
+          margin-bottom:0;
           font-weight: 600;
           color: #1e1b4b !important; 
+        }
+
+        .skill-card-head {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+
+        .skill-icon-badge {
+          width: 40px;
+          height: 40px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, rgba(109, 40, 217, 0.14), rgba(236, 72, 153, 0.14));
+          color: #6d28d9;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.05rem;
+          flex-shrink: 0;
+        }
+
+        /* ===== CERTIFICATIONS ===== */
+        .cert-banner {
+          padding: 28px;
+          margin-bottom: 28px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          flex-wrap: wrap;
+        }
+
+        .cert-banner-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .cert-count-badge {
+          width: 68px;
+          height: 68px;
+          border-radius: 20px;
+          background: linear-gradient(135deg, #5b21b6, #8b5cf6, #ec4899);
+          color: #fff;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          font-weight: 800;
+          font-size: 1.35rem;
+          line-height: 1;
+          box-shadow: 0 10px 24px rgba(124, 58, 237, 0.25);
+          flex-shrink: 0;
+        }
+
+        .cert-count-badge span {
+          font-size: 0.62rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          margin-top: 3px;
+        }
+
+        .cert-banner h3 {
+          font-family: var(--font-poppins), 'Poppins', sans-serif;
+          font-weight: 700;
+          color: #1e1b4b !important;
+          margin-bottom: 4px;
+        }
+
+        .cert-banner p {
+          color: var(--muted) !important;
+          font-size: 0.92rem;
+        }
+
+        .cert-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+          gap: 18px;
+        }
+
+        .cert-card {
+          padding: 20px;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          transition: .3s ease;
+        }
+
+        .cert-card:hover {
+          transform: translateY(-6px);
+          box-shadow: 0 16px 32px rgba(124,58,237,.14), 0 8px 18px rgba(236,72,153,.08);
+        }
+
+        .cert-logo {
+          width: 48px;
+          height: 48px;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 800;
+          font-size: 0.9rem;
+          color: #fff;
+          flex-shrink: 0;
+          letter-spacing: 0.4px;
+          box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+        }
+
+        .cert-info h4 {
+          font-family: var(--font-poppins), 'Poppins', sans-serif;
+          font-size: 0.92rem;
+          font-weight: 600;
+          color: #1e1b4b !important;
+          line-height: 1.25;
+          margin-bottom: 3px;
+        }
+
+        .cert-info span {
+          font-size: 0.74rem;
+          font-weight: 500;
+          color: #6d28d9;
+          background: rgba(109, 40, 217, 0.08);
+          padding: 2px 8px;
+          border-radius: 999px;
+          display: inline-block;
         }
 
         .skill-card p {
@@ -869,14 +996,32 @@ export default function Portfolio() {
       {/* NAVBAR */}
       <nav className="glass">
         <div className="nav-content">
-          <Link href="/" className="logo" style={{ textDecoration: 'none' }}>
-            Prasad&apos;s <span>Portfolio</span>
+          <Link
+            href="/"
+            className="logo"
+            style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px' }}
+          >
+            <img
+              src="/pj-avatar.jpg"
+              alt="PJ Logo"
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '50%',
+                objectFit: 'cover',
+                border: '2px solid rgba(124, 58, 237, 0.25)',
+              }}
+            />
+            <span>
+              Prasad&apos;s <span>Portfolio</span>
+            </span>
           </Link>
           <div className="nav-links">
             <a href="#skills">Skills</a>
             <a href="#experience">Education</a>
             <a href="#projects">Projects</a>
             <a href="#education">Experience</a>
+            <a href="#certifications">Certifications</a>
             <a href="#contact">Contact</a>
           </div>
           <button
@@ -896,6 +1041,7 @@ export default function Portfolio() {
             <a href="#experience" onClick={() => setMenuOpen(false)}>Education</a>
             <a href="#projects" onClick={() => setMenuOpen(false)}>Projects</a>
             <a href="#education" onClick={() => setMenuOpen(false)}>Experience</a>
+            <a href="#certifications" onClick={() => setMenuOpen(false)}>Certifications</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
           </div>
         )}
@@ -951,25 +1097,50 @@ export default function Portfolio() {
         <div className="container">
           <div className="section-title">
             <h2>Skills</h2>
-            <p>Technologies I use to build modern products.</p>
+            <p>Technologies I use to build modern, secure products.</p>
           </div>
           <div className="skills-grid">
-            <div className="skill-card glass">
-              <h3>Frontend</h3>
-              <p>React JS, HTML, CSS, JavaScript, Next.js, Kotlin, Tailwind</p>
-            </div>
-            <div className="skill-card glass">
-              <h3>Backend</h3>
-              <p>C++, Node.js, PHP, Java, Erlang, Python, Java Spring Boot</p>
-            </div>
-            <div className="skill-card glass">
-              <h3>Databases</h3>
-              <p>PostgreSQL, MySQL, NoSQL, Room, SQLite, IDB, LocalStorage</p>
-            </div>
-            <div className="skill-card glass">
-              <h3>Cloud &amp; DevOps</h3>
-              <p>AWS, Supabase, Vercel, Git, AI, AGI, AgenticAI, GitHub, Android Apps</p>
-            </div>
+            {[
+              {
+                title: 'Frontend',
+                icon: 'fa-solid fa-laptop-code',
+                items: ['React JS', 'HTML', 'CSS', 'JavaScript', 'Next.js', 'Kotlin', 'Tailwind'],
+              },
+              {
+                title: 'Backend',
+                icon: 'fa-solid fa-server',
+                items: ['C++', 'Node.js', 'PHP', 'Java', 'Erlang', 'Python', 'Java Spring Boot'],
+              },
+              {
+                title: 'Databases',
+                icon: 'fa-solid fa-database',
+                items: ['PostgreSQL', 'MySQL', 'NoSQL', 'Room', 'SQLite', 'IDB', 'LocalStorage'],
+              },
+              {
+                title: 'Cloud & DevOps',
+                icon: 'fa-solid fa-cloud',
+                items: ['AWS', 'Supabase', 'Vercel', 'Git', 'AI', 'AGI', 'AgenticAI', 'GitHub', 'Android Apps'],
+              },
+              {
+                title: 'Cyber Security',
+                icon: 'fa-solid fa-shield-halved',
+                items: ['Honeypots', 'Anti-DDoS Attacks', 'Network Security', 'Encryption & Auth', 'Threat Mitigation'],
+              },
+            ].map((group) => (
+              <div key={group.title} className="skill-card glass">
+                <div className="skill-card-head">
+                  <span className="skill-icon-badge" aria-hidden="true">
+                    <i className={group.icon} />
+                  </span>
+                  <h3>{group.title}</h3>
+                </div>
+                <div className="skill-chips">
+                  {group.items.map((skill) => (
+                    <span key={skill} className="skill-chip">{skill}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -1247,6 +1418,61 @@ export default function Portfolio() {
               ].map((skill) => (
                 <span key={skill} className="skill-chip">{skill}</span>
               ))}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* CERTIFICATIONS */}
+      <section id="certifications">
+        <div className="container">
+          <div className="section-title">
+            <h2>Certifications &amp; Credentials</h2>
+            <p>50+ verified certifications from top global universities, national bodies &amp; tech leaders.</p>
+          </div>
+
+          <div className="cert-banner glass">
+            <div className="cert-banner-left">
+              <div className="cert-count-badge">
+                50+
+                <span>Certs</span>
+              </div>
+              <div>
+                <h3>Global Academic, Government &amp; Industry Recognition</h3>
+                <p>
+                  Completed 50+ specialized certifications across Software Engineering, AI, Cloud Computing,
+                  Cyber Security, and Research from premier institutions worldwide.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="cert-grid">
+            {[
+              { name: 'State University of New York', abbr: 'SUNY', tag: 'Global University', bg: 'linear-gradient(135deg, #004c97, #0072ce)', icon: 'fa-solid fa-building-columns' },
+              { name: 'University of London', abbr: 'UoL', tag: 'Global University', bg: 'linear-gradient(135deg, #6b1d45, #a3265f)', icon: 'fa-solid fa-graduation-cap' },
+              { name: 'University of Sydney', abbr: 'USYD', tag: 'Global University', bg: 'linear-gradient(135deg, #b53224, #e64626)', icon: 'fa-solid fa-landmark' },
+              { name: 'University of Tokyo', abbr: 'UTokyo', tag: 'Global University', bg: 'linear-gradient(135deg, #1d4ed8, #3b82f6)', icon: 'fa-solid fa-torii-gate' },
+              { name: 'Case Western Reserve University', abbr: 'CWRU', tag: 'Global University', bg: 'linear-gradient(135deg, #0a304e, #1e5f8a)', icon: 'fa-solid fa-university' },
+              { name: 'ISRO', abbr: 'ISRO', tag: 'Space & Research', bg: 'linear-gradient(135deg, #ea580c, #0284c7)', icon: 'fa-solid fa-rocket' },
+              { name: 'MeitY', abbr: 'MeitY', tag: 'Govt. of India', bg: 'linear-gradient(135deg, #0f766e, #14b8a6)', icon: 'fa-solid fa-microchip' },
+              { name: 'ICMR', abbr: 'ICMR', tag: 'Medical Research', bg: 'linear-gradient(135deg, #0369a1, #38bdf8)', icon: 'fa-solid fa-flask' },
+              { name: 'Government of India', abbr: 'GoI', tag: 'National Credential', bg: 'linear-gradient(135deg, #f97316, #16a34a)', icon: 'fa-solid fa-award' },
+              { name: 'NSDL', abbr: 'NSDL', tag: 'FinTech & Infra', bg: 'linear-gradient(135deg, #1e3a8a, #4f46e5)', icon: 'fa-solid fa-building-shield' },
+              { name: 'IFERP', abbr: 'IFERP', tag: 'Engineering Research', bg: 'linear-gradient(135deg, #6d28d9, #9333ea)', icon: 'fa-solid fa-atom' },
+              { name: 'Infosys', abbr: 'INFY', tag: 'Enterprise Tech', bg: 'linear-gradient(135deg, #007cc3, #005a9e)', icon: 'fa-solid fa-code' },
+              { name: 'Reliance Foundation', abbr: 'RF', tag: 'Industry & Skills', bg: 'linear-gradient(135deg, #b91c1c, #dc2626)', icon: 'fa-solid fa-gem' },
+              { name: 'Tech Mahindra', abbr: 'TechM', tag: 'Enterprise Tech', bg: 'linear-gradient(135deg, #991b1b, #e11d48)', icon: 'fa-solid fa-network-wired' },
+            ].map((inst) => (
+              <div key={inst.name} className="cert-card glass">
+                <div className="cert-logo" style={{ background: inst.bg }} title={inst.name}>
+                  <i className={inst.icon} style={{ fontSize: '1.15rem' }} />
+                </div>
+                <div className="cert-info">
+                  <h4>{inst.name}</h4>
+                  <span>{inst.tag}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

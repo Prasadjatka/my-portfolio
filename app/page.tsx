@@ -89,12 +89,19 @@ export default function HomePage() {
           backdropFilter: "blur(12px)",
         }}
       >
-        <span className="font-bold text-slate-800 text-base sm:text-2xl tracking-tight whitespace-nowrap">
-          Prasad <span style={{ color: "#7C3AED" }}>Jatkar</span>
+        <span className="inline-flex items-center gap-2.5 font-bold text-slate-800 text-base sm:text-2xl tracking-tight whitespace-nowrap">
+          <img
+            src="/pj-avatar.jpg"
+            alt="PJ Logo"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-2 ring-purple-200"
+          />
+          <span>
+            Prasad <span style={{ color: "#7C3AED" }}>Jatkar</span>
+          </span>
         </span>
         <Link
           href="/portfolio"
-          className="inline-flex items-center gap-1.5 text-lg font-semibold text-purple-700 hover:text-pink-600 transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-base font-semibold text-purple-700 hover:text-pink-600 transition-colors whitespace-nowrap"
         >
           Portfolio <ArrowRight className="w-6 h-6" />
         </Link>

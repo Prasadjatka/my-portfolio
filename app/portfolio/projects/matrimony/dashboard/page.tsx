@@ -20,6 +20,30 @@ interface MatrimonyProfile {
   religion: string;
   city: string;
   profession: string;
+  height?: string;
+  marital_status?: string;
+  education?: string;
+  income?: string;
+  mother_tongue?: string;
+  diet?: string;
+  hobbies?: string;
+  partner_preferences?: string;
+  created_at?: string;
+}
+
+interface InterestRecord {
+  id?: string;
+  sender_id: string;
+  receiver_id: string;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at?: string;
+}
+
+interface ContactRequestRecord {
+  id?: string;
+  sender_id: string;
+  receiver_id: string;
+  status: 'pending' | 'approved' | 'declined';
   created_at?: string;
 }
 
@@ -29,7 +53,9 @@ export default function SoulMatchDashboard() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState('');
-  const [activeTab, setActiveTab] = useState<'matches' | 'profile' | 'shortlist'>('matches');
+  const [activeTab, setActiveTab] = useState<'matches' | 'interests' | 'shortlist' | 'profile'>('matches');
+  const [interestSubTab, setInterestSubTab] = useState<'received' | 'sent' | 'contacts'>('received');
+  const [selectedProfile, setSelectedProfile] = useState<MatrimonyProfile | null>(null);
 
   // My profile form state
   const [myProfile, setMyProfile] = useState<MatrimonyProfile | null>(null);
@@ -42,19 +68,34 @@ export default function SoulMatchDashboard() {
   const [religion, setReligion] = useState('');
   const [city, setCity] = useState('');
   const [profession, setProfession] = useState('');
+  const [height, setHeight] = useState('');
+  const [maritalStatus, setMaritalStatus] = useState('Never Married');
+  const [education, setEducation] = useState('');
+  const [income, setIncome] = useState('');
+  const [motherTongue, setMotherTongue] = useState('');
+  const [diet, setDiet] = useState('');
+  const [hobbies, setHobbies] = useState('');
+  const [partnerPreferences, setPartnerPreferences] = useState('');
   const [biodata, setBiodata] = useState('');
   const [isPublic, setIsPublic] = useState(true);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState('');
   const [profileError, setProfileError] = useState('');
 
-  // Matches state
+  // Matches & Interests state
   const [matches, setMatches] = useState<MatrimonyProfile[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [religionFilter, setReligionFilter] = useState('All');
   const [lookingForFilter, setLookingForFilter] = useState('All');
   const [shortlistedIds, setShortlistedIds] = useState<string[]>([]);
-  const [interestedIds, setInterestedIds] = useState<string[]>([]);
+  const [sentInterests, setSentInterests] = useState<InterestRecord[]>([]);
+  const [receivedInterests, setReceivedInterests] = useState<InterestRecord[]>([]);
+  const [interestBusyId, setInterestBusyId] = useState<string | null>(null);
+  const [sentContactRequests, setSentContactRequests] = useState<ContactRequestRecord[]>([]);
+  const [receivedContactRequests, setReceivedContactRequests] = useState<ContactRequestRecord[]>([]);
+  const [contactBusyId, setContactBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!document.getElementById('soulmatch-fa')) {
@@ -77,6 +118,14 @@ export default function SoulMatchDashboard() {
       setUserId(uid);
       setUserEmail(email);
 
+      // Load shortlist from localStorage
+      try {
+        const savedShortlist = localStorage.getItem(`sm_shortlist_${uid}`);
+        if (savedShortlist) setShortlistedIds(JSON.parse(savedShortlist));
+      } catch {
+        // ignore storage errors
+      }
+
       const { data: ownProfile, error: ownError } = await supabase
         .from('matrimony_profiles')
         .select('*')
@@ -96,10 +145,22 @@ export default function SoulMatchDashboard() {
         setReligion(ownProfile.religion || '');
         setCity(ownProfile.city || '');
         setProfession(ownProfile.profession || '');
+        setHeight(ownProfile.height || '');
+        setMaritalStatus(ownProfile.marital_status || 'Never Married');
+        setEducation(ownProfile.education || '');
+        setIncome(ownProfile.income || '');
+        setMotherTongue(ownProfile.mother_tongue || '');
+        setDiet(ownProfile.diet || '');
+        setHobbies(ownProfile.hobbies || '');
+        setPartnerPreferences(ownProfile.partner_preferences || '');
         setBiodata(ownProfile.biodata || '');
         setIsPublic(ownProfile.is_public ?? true);
+        setPhotoPreview(ownProfile.photo_url || null);
+        const preferred =
+          ownProfile.looking_for ||
+          (ownProfile.gender === 'Groom' ? 'Bride' : ownProfile.gender === 'Bride' ? 'Groom' : 'All');
+        setLookingForFilter(preferred);
       } else {
-        // User signed in with an existing auth account that doesn't have a matrimony profile yet
         const meta = session.user.user_metadata || {};
         setFirstName(meta.first_name || meta.display_name || '');
         setLastName(meta.last_name || '');
@@ -118,11 +179,84 @@ export default function SoulMatchDashboard() {
         setMatches(publicProfiles);
       }
 
+      // Load sent & received interests from Supabase (with localStorage fallback)
+      const { data: interestsData, error: interestsError } = await supabase
+        .from('matrimony_interests')
+        .select('*')
+        .or(`sender_id.eq.${uid},receiver_id.eq.${uid}`)
+        .order('created_at', { ascending: false });
+
+      if (!interestsError && interestsData) {
+        setSentInterests(interestsData.filter((i: InterestRecord) => i.sender_id === uid));
+        setReceivedInterests(interestsData.filter((i: InterestRecord) => i.receiver_id === uid));
+      } else {
+        try {
+          const cachedSent = localStorage.getItem(`sm_sent_interests_${uid}`);
+          if (cachedSent) setSentInterests(JSON.parse(cachedSent));
+        } catch {
+          // ignore
+        }
+      }
+
+      // Load sent & received contact requests from Supabase (with localStorage fallback)
+      const { data: contactData, error: contactError } = await supabase
+        .from('matrimony_contact_requests')
+        .select('*')
+        .or(`sender_id.eq.${uid},receiver_id.eq.${uid}`)
+        .order('created_at', { ascending: false });
+
+      if (!contactError && contactData) {
+        setSentContactRequests(contactData.filter((c: ContactRequestRecord) => c.sender_id === uid));
+        setReceivedContactRequests(contactData.filter((c: ContactRequestRecord) => c.receiver_id === uid));
+      } else {
+        try {
+          const cachedContacts = localStorage.getItem(`sm_sent_contacts_${uid}`);
+          if (cachedContacts) setSentContactRequests(JSON.parse(cachedContacts));
+        } catch {
+          // ignore
+        }
+      }
+
       setLoading(false);
     };
 
     loadDashboard();
   }, [router]);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileError('Please select a valid image file (JPG, PNG, or WEBP).');
+      return;
+    }
+    setProfileError('');
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const uploadProfilePhoto = async (uid: string): Promise<string> => {
+    if (!photoFile) return myProfile?.photo_url || '';
+    try {
+      const ext = photoFile.name.split('.').pop() || 'jpg';
+      const filePath = `matrimony/${uid}-${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from('post-images')
+        .upload(filePath, photoFile, { upsert: true });
+
+      if (uploadError) {
+        console.warn('[SoulMatch] Photo upload error:', uploadError.message);
+        return myProfile?.photo_url || '';
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('post-images')
+        .getPublicUrl(filePath);
+      return publicUrl;
+    } catch {
+      return myProfile?.photo_url || '';
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,13 +272,14 @@ export default function SoulMatchDashboard() {
 
     setSavingProfile(true);
     try {
+      const nextPhotoUrl = await uploadProfilePhoto(userId);
       const payload = {
         id: userId,
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         email: userEmail,
         contact_no: contactNo.trim(),
-        photo_url: myProfile?.photo_url || '',
+        photo_url: nextPhotoUrl,
         biodata: biodata.trim(),
         is_public: isPublic,
         age: age ? Number(age) : null,
@@ -153,6 +288,14 @@ export default function SoulMatchDashboard() {
         religion,
         city: city.trim(),
         profession: profession.trim(),
+        height: height.trim(),
+        marital_status: maritalStatus,
+        education: education.trim(),
+        income: income.trim(),
+        mother_tongue: motherTongue.trim(),
+        diet,
+        hobbies: hobbies.trim(),
+        partner_preferences: partnerPreferences.trim(),
         updated_at: new Date().toISOString(),
       };
 
@@ -166,6 +309,8 @@ export default function SoulMatchDashboard() {
         setProfileError(error.message);
       } else {
         setMyProfile(data);
+        setPhotoFile(null);
+        if (data?.photo_url) setPhotoPreview(data.photo_url);
         setProfileNotice('Your matrimonial profile has been saved.');
       }
     } catch {
@@ -181,15 +326,143 @@ export default function SoulMatchDashboard() {
   };
 
   const toggleShortlist = (id: string) => {
-    setShortlistedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setShortlistedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+      if (userId) {
+        try {
+          localStorage.setItem(`sm_shortlist_${userId}`, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
   };
 
-  const toggleInterest = (id: string) => {
-    setInterestedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const handleToggleInterest = async (targetId: string) => {
+    if (!userId || interestBusyId) return;
+    setInterestBusyId(targetId);
+
+    const existing = sentInterests.find((i) => i.receiver_id === targetId);
+    try {
+      if (existing) {
+        const { error } = await supabase
+          .from('matrimony_interests')
+          .delete()
+          .eq('sender_id', userId)
+          .eq('receiver_id', targetId);
+
+        if (!error || error.code === '42P01') {
+          const next = sentInterests.filter((i) => i.receiver_id !== targetId);
+          setSentInterests(next);
+          localStorage.setItem(`sm_sent_interests_${userId}`, JSON.stringify(next));
+        }
+      } else {
+        const newRecord: InterestRecord = {
+          sender_id: userId,
+          receiver_id: targetId,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+        };
+        const { data, error } = await supabase
+          .from('matrimony_interests')
+          .upsert([newRecord], { onConflict: 'sender_id,receiver_id' })
+          .select()
+          .single();
+
+        const saved = !error && data ? data : newRecord;
+        const next = [saved, ...sentInterests];
+        setSentInterests(next);
+        localStorage.setItem(`sm_sent_interests_${userId}`, JSON.stringify(next));
+      }
+    } catch {
+      // ignore network error
+    } finally {
+      setInterestBusyId(null);
+    }
+  };
+
+  const handleRespondInterest = async (senderId: string, status: 'accepted' | 'declined') => {
+    if (!userId || interestBusyId) return;
+    setInterestBusyId(senderId);
+
+    try {
+      const { error } = await supabase
+        .from('matrimony_interests')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('sender_id', senderId)
+        .eq('receiver_id', userId);
+
+      if (!error) {
+        setReceivedInterests((prev) =>
+          prev.map((item) => (item.sender_id === senderId ? { ...item, status } : item))
+        );
+      }
+    } finally {
+      setInterestBusyId(null);
+    }
+  };
+
+  const handleRequestContact = async (targetId: string) => {
+    if (!userId || contactBusyId) return;
+    setContactBusyId(targetId);
+
+    const existing = sentContactRequests.find((c) => c.receiver_id === targetId);
+    try {
+      if (existing && existing.status === 'pending') {
+        const { error } = await supabase
+          .from('matrimony_contact_requests')
+          .delete()
+          .eq('sender_id', userId)
+          .eq('receiver_id', targetId);
+
+        if (!error || error.code === '42P01') {
+          const next = sentContactRequests.filter((c) => c.receiver_id !== targetId);
+          setSentContactRequests(next);
+          localStorage.setItem(`sm_sent_contacts_${userId}`, JSON.stringify(next));
+        }
+      } else if (!existing) {
+        const newReq: ContactRequestRecord = {
+          sender_id: userId,
+          receiver_id: targetId,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+        };
+        const { data, error } = await supabase
+          .from('matrimony_contact_requests')
+          .upsert([newReq], { onConflict: 'sender_id,receiver_id' })
+          .select()
+          .single();
+
+        const saved = !error && data ? data : newReq;
+        const next = [saved, ...sentContactRequests];
+        setSentContactRequests(next);
+        localStorage.setItem(`sm_sent_contacts_${userId}`, JSON.stringify(next));
+      }
+    } finally {
+      setContactBusyId(null);
+    }
+  };
+
+  const handleRespondContact = async (senderId: string, status: 'approved' | 'declined') => {
+    if (!userId || contactBusyId) return;
+    setContactBusyId(senderId);
+
+    try {
+      const { error } = await supabase
+        .from('matrimony_contact_requests')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('sender_id', senderId)
+        .eq('receiver_id', userId);
+
+      if (!error) {
+        setReceivedContactRequests((prev) =>
+          prev.map((item) => (item.sender_id === senderId ? { ...item, status } : item))
+        );
+      }
+    } finally {
+      setContactBusyId(null);
+    }
   };
 
   const filteredMatches = matches.filter((m) => {
@@ -198,18 +471,35 @@ export default function SoulMatchDashboard() {
       !query ||
       `${m.first_name} ${m.last_name}`.toLowerCase().includes(query) ||
       (m.city || '').toLowerCase().includes(query) ||
-      (m.profession || '').toLowerCase().includes(query);
+      (m.profession || '').toLowerCase().includes(query) ||
+      (m.education || '').toLowerCase().includes(query);
 
     const matchesReligion =
       religionFilter === 'All' || (m.religion || '').toLowerCase() === religionFilter.toLowerCase();
 
-    const matchesLookingFor =
-      lookingForFilter === 'All' || (m.gender || '').toLowerCase() === lookingForFilter.toLowerCase();
+    const targetGender =
+      lookingFor ||
+      (gender === 'Groom' ? 'Bride' : gender === 'Bride' ? 'Groom' : '');
+
+    const matchesLookingFor = targetGender
+      ? (m.gender || '').toLowerCase() === targetGender.toLowerCase()
+      : lookingForFilter === 'All' || (m.gender || '').toLowerCase() === lookingForFilter.toLowerCase();
 
     return matchesSearch && matchesReligion && matchesLookingFor;
   });
 
   const shortlistedProfiles = matches.filter((m) => shortlistedIds.includes(m.id));
+  const pendingReceivedCount = receivedInterests.filter((i) => i.status === 'pending').length;
+  const pendingContactCount = receivedContactRequests.filter((c) => c.status === 'pending').length;
+  const totalNotificationsCount = pendingReceivedCount + pendingContactCount;
+
+  // Profile completeness calculation
+  const completenessFields = [
+    firstName, lastName, contactNo, age, gender, lookingFor,
+    religion, city, profession, education, height, motherTongue, diet, biodata,
+  ];
+  const filledCount = completenessFields.filter((v) => String(v || '').trim().length > 0).length;
+  const completenessPct = Math.round((filledCount / completenessFields.length) * 100);
 
   if (loading) {
     return (
@@ -224,13 +514,13 @@ export default function SoulMatchDashboard() {
             align-items: center;
             justify-content: center;
             gap: 14px;
-            background: #fff5f8;
+            background: linear-gradient(135deg, #fff5f8 0%, #ffeef4 100%);
             color: #ff4d79;
             font-family: 'Poppins', sans-serif;
-            font-size: 18px;
+            font-size: 17px;
           }
           .smd-loading i {
-            font-size: 36px;
+            font-size: 38px;
           }
         `}</style>
       </div>
@@ -242,24 +532,43 @@ export default function SoulMatchDashboard() {
       {/* Top Navbar */}
       <header className="smd-header">
         <div className="smd-container smd-nav">
-          <Link href="/portfolio/projects/matrimony" className="smd-logo">
-            <i className="fa-solid fa-heart"></i> SoulMatch
-          </Link>
+          <div className="smd-top-row">
+            <Link href="/portfolio/projects/matrimony" className="smd-logo">
+              <i className="fa-solid fa-heart"></i> SoulMatch
+            </Link>
 
-          <nav className="smd-tabs">
+            <div className="smd-user-actions">
+              <span className="smd-welcome">
+                Hi, {firstName || userEmail.split('@')[0]}
+              </span>
+              <button type="button" className="smd-logout-btn" onClick={handleLogout}>
+                <i className="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
+              </button>
+            </div>
+          </div>
+
+          <nav className="smd-tabs" aria-label="Dashboard sections">
             <button
               type="button"
               className={activeTab === 'matches' ? 'active' : ''}
               onClick={() => setActiveTab('matches')}
             >
-              <i className="fa-solid fa-users"></i> Browse Matches
+              <i className="fa-solid fa-users"></i> Matches
+            </button>
+            <button
+              type="button"
+              className={activeTab === 'interests' ? 'active' : ''}
+              onClick={() => setActiveTab('interests')}
+            >
+              <i className="fa-solid fa-heart-pulse"></i> Interests
+              {totalNotificationsCount > 0 && <span className="smd-badge">{totalNotificationsCount}</span>}
             </button>
             <button
               type="button"
               className={activeTab === 'shortlist' ? 'active' : ''}
               onClick={() => setActiveTab('shortlist')}
             >
-              <i className="fa-solid fa-bookmark"></i> Shortlisted ({shortlistedIds.length})
+              <i className="fa-solid fa-bookmark"></i> Shortlist ({shortlistedIds.length})
             </button>
             <button
               type="button"
@@ -269,15 +578,6 @@ export default function SoulMatchDashboard() {
               <i className="fa-solid fa-user"></i> My Profile
             </button>
           </nav>
-
-          <div className="smd-user-actions">
-            <span className="smd-welcome">
-              Hi, {firstName || userEmail.split('@')[0]}
-            </span>
-            <button type="button" className="smd-logout-btn" onClick={handleLogout}>
-              <i className="fa-solid fa-right-from-bracket"></i> Logout
-            </button>
-          </div>
         </div>
       </header>
 
@@ -293,6 +593,10 @@ export default function SoulMatchDashboard() {
               )}
             </div>
             <div>
+              <div className="smd-banner-tag">
+                <i className={`fa-solid ${isPublic ? 'fa-globe' : 'fa-lock'}`}></i>
+                {isPublic ? 'Public Profile' : 'Private Profile'} • {completenessPct}% Complete
+              </div>
               <h1>
                 {firstName || lastName ? `${firstName} ${lastName}`.trim() : 'Complete Your Profile'}
               </h1>
@@ -305,31 +609,81 @@ export default function SoulMatchDashboard() {
           </div>
 
           <div className="smd-stats-row">
-            <div className="smd-stat-pill">
-              <strong>{matches.length}</strong>
-              <span>Active Profiles</span>
-            </div>
-            <div className="smd-stat-pill">
-              <strong>{interestedIds.length}</strong>
-              <span>Interests Sent</span>
-            </div>
-            <div className="smd-stat-pill">
-              <strong>{isPublic ? 'Public' : 'Private'}</strong>
-              <span>Visibility</span>
-            </div>
+            <button
+              type="button"
+              className={`smd-stat-pill ${activeTab === 'matches' ? 'active' : ''}`}
+              onClick={() => setActiveTab('matches')}
+            >
+              <strong>{filteredMatches.length}</strong>
+              <span>Matches</span>
+            </button>
+            <button
+              type="button"
+              className={`smd-stat-pill ${activeTab === 'interests' && interestSubTab === 'sent' ? 'active' : ''}`}
+              onClick={() => {
+                setInterestSubTab('sent');
+                setActiveTab('interests');
+              }}
+            >
+              <strong>{sentInterests.length}</strong>
+              <span>Sent</span>
+            </button>
+            <button
+              type="button"
+              className={`smd-stat-pill ${activeTab === 'interests' && interestSubTab === 'received' ? 'active' : ''}`}
+              onClick={() => {
+                setInterestSubTab('received');
+                setActiveTab('interests');
+              }}
+            >
+              <strong>{receivedInterests.length}</strong>
+              <span>Received</span>
+            </button>
+            <button
+              type="button"
+              className={`smd-stat-pill ${activeTab === 'shortlist' ? 'active' : ''}`}
+              onClick={() => setActiveTab('shortlist')}
+            >
+              <strong>{shortlistedIds.length}</strong>
+              <span>Shortlisted</span>
+            </button>
           </div>
         </section>
+
+        {/* Contact Request Notification Alert */}
+        {pendingContactCount > 0 && (
+          <div className="smd-contact-notice">
+            <div>
+              <i className="fa-solid fa-bell"></i>
+              <span>
+                <strong>{pendingContactCount}</strong> member{pendingContactCount > 1 ? 's have' : ' has'} requested your contact info. Approve or decline in Contact Requests.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setInterestSubTab('contacts');
+                setActiveTab('interests');
+              }}
+            >
+              Review Requests
+            </button>
+          </div>
+        )}
 
         {/* Browse Matches Tab */}
         {activeTab === 'matches' && (
           <section>
             <div className="smd-filter-bar">
-              <input
-                type="text"
-                placeholder="Search by name, city, or profession..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+              <div className="smd-search-wrap">
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  placeholder="Search by name, city, profession, or education..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
               <select value={lookingForFilter} onChange={(e) => setLookingForFilter(e.target.value)}>
                 <option value="All">All Profiles</option>
                 <option value="Bride">Bride (Female)</option>
@@ -341,6 +695,8 @@ export default function SoulMatchDashboard() {
                 <option value="Muslim">Muslim</option>
                 <option value="Christian">Christian</option>
                 <option value="Sikh">Sikh</option>
+                <option value="Jain">Jain</option>
+                <option value="Buddhist">Buddhist</option>
                 <option value="Other">Other</option>
               </select>
             </div>
@@ -359,10 +715,11 @@ export default function SoulMatchDashboard() {
               <div className="smd-grid">
                 {filteredMatches.map((profile) => {
                   const isShortlisted = shortlistedIds.includes(profile.id);
-                  const isInterested = interestedIds.includes(profile.id);
+                  const sentRecord = sentInterests.find((i) => i.receiver_id === profile.id);
+                  const isInterested = !!sentRecord;
                   return (
                     <article key={profile.id} className="smd-card">
-                      <div className="smd-card-img">
+                      <div className="smd-card-img" onClick={() => setSelectedProfile(profile)}>
                         {profile.photo_url ? (
                           <img src={profile.photo_url} alt={`${profile.first_name} ${profile.last_name}`} />
                         ) : (
@@ -371,27 +728,56 @@ export default function SoulMatchDashboard() {
                           </div>
                         )}
                         {profile.religion && <span className="smd-tag">{profile.religion}</span>}
+                        {profile.marital_status && (
+                          <span className="smd-tag-left">{profile.marital_status}</span>
+                        )}
                       </div>
 
                       <div className="smd-card-body">
-                        <h3>
-                          {profile.first_name} {profile.last_name}
-                          {profile.age ? `, ${profile.age}` : ''}
-                        </h3>
+                        <div className="smd-card-title-row">
+                          <h3>
+                            {profile.first_name} {profile.last_name}
+                            {profile.age ? `, ${profile.age}` : ''}
+                          </h3>
+                          {profile.height && <span className="smd-chip-mini">{profile.height}</span>}
+                        </div>
+
                         <p className="smd-meta">
-                          {profile.profession || 'Member'}
+                          <i className="fa-solid fa-briefcase"></i> {profile.profession || 'Member'}
                           {profile.city ? ` • ${profile.city}` : ''}
                         </p>
+
+                        {(profile.education || profile.mother_tongue) && (
+                          <div className="smd-mini-chips">
+                            {profile.education && <span>{profile.education}</span>}
+                            {profile.mother_tongue && <span>{profile.mother_tongue}</span>}
+                            {profile.diet && <span>{profile.diet}</span>}
+                          </div>
+                        )}
+
                         <p className="smd-bio">{profile.biodata || 'Looking for a meaningful life partnership.'}</p>
 
                         <div className="smd-card-actions">
                           <button
                             type="button"
                             className={`smd-btn-interest ${isInterested ? 'sent' : ''}`}
-                            onClick={() => toggleInterest(profile.id)}
+                            disabled={interestBusyId === profile.id}
+                            onClick={() => handleToggleInterest(profile.id)}
                           >
                             <i className={`fa-${isInterested ? 'solid' : 'regular'} fa-heart`}></i>
-                            {isInterested ? 'Interest Sent' : 'Express Interest'}
+                            {sentRecord?.status === 'accepted'
+                              ? 'Accepted'
+                              : isInterested
+                              ? 'Interest Sent'
+                              : 'Express Interest'}
+                          </button>
+                          <button
+                            type="button"
+                            className="smd-btn-view"
+                            onClick={() => setSelectedProfile(profile)}
+                            title="View full profile"
+                          >
+                            <i className="fa-regular fa-eye"></i>
                           </button>
                           <button
                             type="button"
@@ -400,6 +786,255 @@ export default function SoulMatchDashboard() {
                             title={isShortlisted ? 'Remove from shortlist' : 'Shortlist profile'}
                           >
                             <i className={`fa-${isShortlisted ? 'solid' : 'regular'} fa-bookmark`}></i>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Interests & Contact Requests Tab */}
+        {activeTab === 'interests' && (
+          <section>
+            <div className="smd-subtabs" style={{ flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={interestSubTab === 'received' ? 'active' : ''}
+                onClick={() => setInterestSubTab('received')}
+              >
+                <i className="fa-solid fa-inbox"></i> Received ({receivedInterests.length})
+              </button>
+              <button
+                type="button"
+                className={interestSubTab === 'sent' ? 'active' : ''}
+                onClick={() => setInterestSubTab('sent')}
+              >
+                <i className="fa-solid fa-paper-plane"></i> Sent ({sentInterests.length})
+              </button>
+              <button
+                type="button"
+                className={interestSubTab === 'contacts' ? 'active' : ''}
+                onClick={() => setInterestSubTab('contacts')}
+              >
+                <i className="fa-solid fa-address-book"></i> Contact Requests ({receivedContactRequests.length})
+              </button>
+            </div>
+
+            {interestSubTab === 'contacts' ? (
+              receivedContactRequests.length === 0 ? (
+                <div className="smd-empty">
+                  <i className="fa-regular fa-address-book"></i>
+                  <h3>No contact requests yet</h3>
+                  <p>When another member requests your phone or email, you can approve or decline it here.</p>
+                </div>
+              ) : (
+                <div className="smd-grid">
+                  {receivedContactRequests.map((req) => {
+                    const requester = matches.find((m) => m.id === req.sender_id);
+                    return (
+                      <article key={req.sender_id} className="smd-card">
+                        <div className="smd-card-body">
+                          <div className="smd-interest-header">
+                            <div className="smd-interest-avatar">
+                              {requester?.photo_url ? (
+                                <img src={requester.photo_url} alt={requester.first_name} />
+                              ) : (
+                                <span>{(requester?.first_name?.[0] || 'M').toUpperCase()}</span>
+                              )}
+                            </div>
+                            <div>
+                              <h3>
+                                {requester ? `${requester.first_name} ${requester.last_name}` : 'SoulMatch Member'}
+                                {requester?.age ? `, ${requester.age}` : ''}
+                              </h3>
+                              <p className="smd-meta">
+                                {requester?.profession || 'Member'}
+                                {requester?.city ? ` • ${requester.city}` : ''}
+                              </p>
+                            </div>
+                            <span className={`smd-status-pill ${req.status === 'approved' ? 'accepted' : req.status}`}>
+                              {req.status}
+                            </span>
+                          </div>
+
+                          <p className="smd-bio">
+                            Requested access to your contact number and email address.
+                          </p>
+
+                          <div className="smd-card-actions">
+                            {req.status === 'pending' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="smd-btn-interest"
+                                  disabled={contactBusyId === req.sender_id}
+                                  onClick={() => handleRespondContact(req.sender_id, 'approved')}
+                                >
+                                  <i className="fa-solid fa-check"></i> Approve Contact
+                                </button>
+                                <button
+                                  type="button"
+                                  className="smd-btn-decline"
+                                  disabled={contactBusyId === req.sender_id}
+                                  onClick={() => handleRespondContact(req.sender_id, 'declined')}
+                                >
+                                  <i className="fa-solid fa-xmark"></i> Decline
+                                </button>
+                              </>
+                            ) : (
+                              requester && (
+                                <button
+                                  type="button"
+                                  className="smd-btn-interest sent"
+                                  onClick={() => setSelectedProfile(requester)}
+                                >
+                                  View Profile
+                                </button>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )
+            ) : interestSubTab === 'received' ? (
+              receivedInterests.length === 0 ? (
+                <div className="smd-empty">
+                  <i className="fa-regular fa-envelope-open"></i>
+                  <h3>No interests received yet</h3>
+                  <p>Keep your profile public and complete to receive match interests from other members.</p>
+                </div>
+              ) : (
+                <div className="smd-grid">
+                  {receivedInterests.map((item) => {
+                    const sender = matches.find((m) => m.id === item.sender_id);
+                    return (
+                      <article key={item.sender_id} className="smd-card">
+                        <div className="smd-card-body">
+                          <div className="smd-interest-header">
+                            <div className="smd-interest-avatar">
+                              {sender?.photo_url ? (
+                                <img src={sender.photo_url} alt={sender.first_name} />
+                              ) : (
+                                <span>{(sender?.first_name?.[0] || 'M').toUpperCase()}</span>
+                              )}
+                            </div>
+                            <div>
+                              <h3>
+                                {sender ? `${sender.first_name} ${sender.last_name}` : 'SoulMatch Member'}
+                                {sender?.age ? `, ${sender.age}` : ''}
+                              </h3>
+                              <p className="smd-meta">
+                                {sender?.profession || 'Member'}
+                                {sender?.city ? ` • ${sender.city}` : ''}
+                              </p>
+                            </div>
+                            <span className={`smd-status-pill ${item.status}`}>
+                              {item.status}
+                            </span>
+                          </div>
+
+                          <p className="smd-bio">
+                            {sender?.biodata || 'Expressed interest in connecting with your profile.'}
+                          </p>
+
+                          <div className="smd-card-actions">
+                            {item.status === 'pending' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="smd-btn-interest"
+                                  disabled={interestBusyId === item.sender_id}
+                                  onClick={() => handleRespondInterest(item.sender_id, 'accepted')}
+                                >
+                                  <i className="fa-solid fa-check"></i> Accept
+                                </button>
+                                <button
+                                  type="button"
+                                  className="smd-btn-decline"
+                                  disabled={interestBusyId === item.sender_id}
+                                  onClick={() => handleRespondInterest(item.sender_id, 'declined')}
+                                >
+                                  <i className="fa-solid fa-xmark"></i> Decline
+                                </button>
+                              </>
+                            ) : (
+                              sender && (
+                                <button
+                                  type="button"
+                                  className="smd-btn-interest sent"
+                                  onClick={() => setSelectedProfile(sender)}
+                                >
+                                  View Profile
+                                </button>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )
+            ) : sentInterests.length === 0 ? (
+              <div className="smd-empty">
+                <i className="fa-regular fa-paper-plane"></i>
+                <h3>No interests sent yet</h3>
+                <p>Browse matches and tap &ldquo;Express Interest&rdquo; to connect with someone.</p>
+              </div>
+            ) : (
+              <div className="smd-grid">
+                {sentInterests.map((item) => {
+                  const receiver = matches.find((m) => m.id === item.receiver_id);
+                  return (
+                    <article key={item.receiver_id} className="smd-card">
+                      <div className="smd-card-body">
+                        <div className="smd-interest-header">
+                          <div className="smd-interest-avatar">
+                            {receiver?.photo_url ? (
+                              <img src={receiver.photo_url} alt={receiver.first_name} />
+                            ) : (
+                              <span>{(receiver?.first_name?.[0] || 'M').toUpperCase()}</span>
+                            )}
+                          </div>
+                          <div>
+                            <h3>
+                              {receiver ? `${receiver.first_name} ${receiver.last_name}` : 'SoulMatch Member'}
+                              {receiver?.age ? `, ${receiver.age}` : ''}
+                            </h3>
+                            <p className="smd-meta">
+                              {receiver?.profession || 'Member'}
+                              {receiver?.city ? ` • ${receiver.city}` : ''}
+                            </p>
+                          </div>
+                          <span className={`smd-status-pill ${item.status}`}>
+                            {item.status}
+                          </span>
+                        </div>
+
+                        <div className="smd-card-actions">
+                          {receiver && (
+                            <button
+                              type="button"
+                              className="smd-btn-interest sent"
+                              onClick={() => setSelectedProfile(receiver)}
+                            >
+                              View Profile
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="smd-btn-decline"
+                            disabled={interestBusyId === item.receiver_id}
+                            onClick={() => handleToggleInterest(item.receiver_id)}
+                          >
+                            Withdraw
                           </button>
                         </div>
                       </div>
@@ -424,7 +1059,7 @@ export default function SoulMatchDashboard() {
               <div className="smd-grid">
                 {shortlistedProfiles.map((profile) => (
                   <article key={profile.id} className="smd-card">
-                    <div className="smd-card-img">
+                    <div className="smd-card-img" onClick={() => setSelectedProfile(profile)}>
                       {profile.photo_url ? (
                         <img src={profile.photo_url} alt={`${profile.first_name} ${profile.last_name}`} />
                       ) : (
@@ -447,9 +1082,16 @@ export default function SoulMatchDashboard() {
                         <button
                           type="button"
                           className="smd-btn-interest"
+                          onClick={() => setSelectedProfile(profile)}
+                        >
+                          View Profile
+                        </button>
+                        <button
+                          type="button"
+                          className="smd-btn-decline"
                           onClick={() => toggleShortlist(profile.id)}
                         >
-                          Remove from Shortlist
+                          Remove
                         </button>
                       </div>
                     </div>
@@ -463,22 +1105,57 @@ export default function SoulMatchDashboard() {
         {/* My Profile Tab */}
         {activeTab === 'profile' && (
           <section className="smd-profile-card">
-            <h2>My Matrimonial Profile</h2>
-            <p className="smd-subtitle">
-              Keep your details up to date so compatible matches can find you.
-            </p>
+            <div className="smd-profile-head">
+              <div>
+                <h2>My Matrimonial Profile</h2>
+                <p className="smd-subtitle">
+                  Keep your details up to date so compatible matches can find you.
+                </p>
+              </div>
+              <div className="smd-completeness-box">
+                <span>Completeness: <strong>{completenessPct}%</strong></span>
+                <div className="smd-progress-track">
+                  <div className="smd-progress-fill" style={{ width: `${completenessPct}%` }} />
+                </div>
+              </div>
+            </div>
 
             {profileError && <div className="smd-alert error">{profileError}</div>}
             {profileNotice && <div className="smd-alert success">{profileNotice}</div>}
 
             <form onSubmit={handleSaveProfile} className="smd-form">
+              <div className="smd-photo-edit-row">
+                <div className="smd-photo-edit-preview">
+                  {photoPreview ? (
+                    <img src={photoPreview} alt="Profile preview" />
+                  ) : (
+                    <span>{(firstName[0] || userEmail[0] || 'S').toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="smd-photo-edit-actions">
+                  <label htmlFor="smd-photo-input" className="smd-photo-upload-btn">
+                    <i className="fa-solid fa-camera"></i> {photoPreview ? 'Change Profile Photo' : 'Upload Profile Photo'}
+                  </label>
+                  <input
+                    id="smd-photo-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/*"
+                    onChange={handlePhotoChange}
+                    style={{ display: 'none' }}
+                  />
+                  <small>
+                    {photoFile ? `Selected: ${photoFile.name} (click Save below to apply)` : 'JPG, PNG or WEBP'}
+                  </small>
+                </div>
+              </div>
+
               <div className="smd-row">
                 <div className="smd-field">
-                  <label>First Name</label>
+                  <label>First Name *</label>
                   <input value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
                 </div>
                 <div className="smd-field">
-                  <label>Last Name</label>
+                  <label>Last Name *</label>
                   <input value={lastName} onChange={(e) => setLastName(e.target.value)} required />
                 </div>
               </div>
@@ -489,7 +1166,7 @@ export default function SoulMatchDashboard() {
                   <input value={userEmail} disabled />
                 </div>
                 <div className="smd-field">
-                  <label>Contact Number</label>
+                  <label>Contact Number *</label>
                   <input value={contactNo} onChange={(e) => setContactNo(e.target.value)} required />
                 </div>
               </div>
@@ -533,6 +1210,8 @@ export default function SoulMatchDashboard() {
                     <option value="Muslim">Muslim</option>
                     <option value="Christian">Christian</option>
                     <option value="Sikh">Sikh</option>
+                    <option value="Jain">Jain</option>
+                    <option value="Buddhist">Buddhist</option>
                     <option value="Other">Other</option>
                   </select>
                 </div>
@@ -550,6 +1229,82 @@ export default function SoulMatchDashboard() {
                     placeholder="e.g. Software Engineer"
                     value={profession}
                     onChange={(e) => setProfession(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="smd-row">
+                <div className="smd-field">
+                  <label>Education</label>
+                  <input
+                    placeholder="e.g. B.Tech / MBA"
+                    value={education}
+                    onChange={(e) => setEducation(e.target.value)}
+                  />
+                </div>
+                <div className="smd-field">
+                  <label>Height</label>
+                  <input
+                    placeholder={`e.g. 5'8"`}
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                  />
+                </div>
+                <div className="smd-field">
+                  <label>Marital Status</label>
+                  <select value={maritalStatus} onChange={(e) => setMaritalStatus(e.target.value)}>
+                    <option value="Never Married">Never Married</option>
+                    <option value="Divorced">Divorced</option>
+                    <option value="Widowed">Widowed</option>
+                    <option value="Awaiting Divorce">Awaiting Divorce</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="smd-row">
+                <div className="smd-field">
+                  <label>Mother Tongue</label>
+                  <input
+                    placeholder="e.g. Marathi, Hindi"
+                    value={motherTongue}
+                    onChange={(e) => setMotherTongue(e.target.value)}
+                  />
+                </div>
+                <div className="smd-field">
+                  <label>Diet</label>
+                  <select value={diet} onChange={(e) => setDiet(e.target.value)}>
+                    <option value="">Select</option>
+                    <option value="Vegetarian">Vegetarian</option>
+                    <option value="Non-Vegetarian">Non-Vegetarian</option>
+                    <option value="Eggetarian">Eggetarian</option>
+                    <option value="Vegan">Vegan</option>
+                  </select>
+                </div>
+                <div className="smd-field">
+                  <label>Annual Income</label>
+                  <input
+                    placeholder="e.g. ₹12–18 LPA"
+                    value={income}
+                    onChange={(e) => setIncome(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="smd-row">
+                <div className="smd-field">
+                  <label>Hobbies &amp; Interests</label>
+                  <input
+                    placeholder="e.g. Reading, Travel, Music"
+                    value={hobbies}
+                    onChange={(e) => setHobbies(e.target.value)}
+                  />
+                </div>
+                <div className="smd-field">
+                  <label>Partner Preferences</label>
+                  <input
+                    placeholder="e.g. Well-educated, family-oriented"
+                    value={partnerPreferences}
+                    onChange={(e) => setPartnerPreferences(e.target.value)}
                   />
                 </div>
               </div>
@@ -582,12 +1337,135 @@ export default function SoulMatchDashboard() {
         )}
       </main>
 
+      {/* Full Profile Detail Modal */}
+      {selectedProfile && (
+        <div className="smd-modal-backdrop" onClick={() => setSelectedProfile(null)}>
+          <div className="smd-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="smd-modal-close"
+              onClick={() => setSelectedProfile(null)}
+              aria-label="Close profile details"
+            >
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+
+            <div className="smd-modal-top">
+              <div className="smd-modal-avatar">
+                {selectedProfile.photo_url ? (
+                  <img src={selectedProfile.photo_url} alt={selectedProfile.first_name} />
+                ) : (
+                  <span>{(selectedProfile.first_name[0] || 'S').toUpperCase()}</span>
+                )}
+              </div>
+              <div>
+                <h2>
+                  {selectedProfile.first_name} {selectedProfile.last_name}
+                  {selectedProfile.age ? `, ${selectedProfile.age}` : ''}
+                </h2>
+                <p>
+                  {selectedProfile.profession || 'Member'}
+                  {selectedProfile.city ? ` • ${selectedProfile.city}` : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="smd-detail-grid">
+              {selectedProfile.religion && <div><span>Religion</span><strong>{selectedProfile.religion}</strong></div>}
+              {selectedProfile.marital_status && <div><span>Marital Status</span><strong>{selectedProfile.marital_status}</strong></div>}
+              {selectedProfile.height && <div><span>Height</span><strong>{selectedProfile.height}</strong></div>}
+              {selectedProfile.education && <div><span>Education</span><strong>{selectedProfile.education}</strong></div>}
+              {selectedProfile.mother_tongue && <div><span>Mother Tongue</span><strong>{selectedProfile.mother_tongue}</strong></div>}
+              {selectedProfile.diet && <div><span>Diet</span><strong>{selectedProfile.diet}</strong></div>}
+              {selectedProfile.income && <div><span>Income</span><strong>{selectedProfile.income}</strong></div>}
+              {selectedProfile.looking_for && <div><span>Looking For</span><strong>{selectedProfile.looking_for}</strong></div>}
+            </div>
+
+            {selectedProfile.biodata && (
+              <div className="smd-detail-block">
+                <h4>About</h4>
+                <p>{selectedProfile.biodata}</p>
+              </div>
+            )}
+            {selectedProfile.hobbies && (
+              <div className="smd-detail-block">
+                <h4>Hobbies &amp; Interests</h4>
+                <p>{selectedProfile.hobbies}</p>
+              </div>
+            )}
+            {selectedProfile.partner_preferences && (
+              <div className="smd-detail-block">
+                <h4>Partner Preferences</h4>
+                <p>{selectedProfile.partner_preferences}</p>
+              </div>
+            )}
+
+            {/* Gated Contact Info Section */}
+            <div className="smd-detail-block" style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid #f4dce4' }}>
+              <h4>Contact Information</h4>
+              {(() => {
+                const contactReq = sentContactRequests.find((c) => c.receiver_id === selectedProfile.id);
+                if (contactReq?.status === 'approved') {
+                  return (
+                    <div className="smd-contact-reveal" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                      <span><i className="fa-solid fa-phone"></i> {selectedProfile.contact_no}</span>
+                      <span><i className="fa-regular fa-envelope"></i> {selectedProfile.email}</span>
+                    </div>
+                  );
+                }
+                if (contactReq?.status === 'pending') {
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '13px', color: '#b45309', fontWeight: 500 }}>
+                        <i className="fa-regular fa-clock"></i> Contact request pending approval
+                      </span>
+                      <button
+                        type="button"
+                        className="smd-btn-decline"
+                        disabled={contactBusyId === selectedProfile.id}
+                        onClick={() => handleRequestContact(selectedProfile.id)}
+                      >
+                        Cancel Request
+                      </button>
+                    </div>
+                  );
+                }
+                if (contactReq?.status === 'declined') {
+                  return (
+                    <span style={{ fontSize: '13px', color: '#b91c1c' }}>
+                      <i className="fa-solid fa-circle-xmark"></i> Contact request was declined by this member.
+                    </span>
+                  );
+                }
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '13px', color: '#666' }}>
+                      <i className="fa-solid fa-lock"></i> Protected — request permission to view contact details.
+                    </span>
+                    <button
+                      type="button"
+                      className="smd-btn-interest"
+                      style={{ flex: 'none', padding: '9px 16px' }}
+                      disabled={contactBusyId === selectedProfile.id}
+                      onClick={() => handleRequestContact(selectedProfile.id)}
+                    >
+                      <i className="fa-solid fa-address-book"></i> Request Contact Info
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
       <style jsx global>{`
         .smd-page {
           min-height: 100vh;
-          background: #fff8fa;
+          background: linear-gradient(180deg, #fff5f8 0%, #ffffff 45%, #fff8fa 100%);
           color: #2d2d2d;
           font-family: 'Poppins', sans-serif;
+          padding-bottom: 48px;
         }
         .smd-container {
           width: 92%;
@@ -595,25 +1473,31 @@ export default function SoulMatchDashboard() {
           margin: 0 auto;
         }
         .smd-header {
-          background: #fff;
+          background: rgba(255, 255, 255, 0.92);
+          backdrop-filter: blur(14px);
           border-bottom: 1px solid #f5dbe3;
-          position: relative;
-          z-index: 10;
+          position: sticky;
+          top: 0;
+          z-index: 40;
         }
         .smd-nav {
           display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 12px 0;
+        }
+        .smd-top-row {
+          display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 16px;
-          padding: 16px 0;
-          flex-wrap: wrap;
+          gap: 12px;
         }
         .smd-logo {
-          font-size: 24px;
-          font-weight: 800;
+          font-size: 22px;
+          font-weight: 700;
           color: #ff4d79;
           text-decoration: none;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 8px;
         }
@@ -621,24 +1505,44 @@ export default function SoulMatchDashboard() {
           display: flex;
           gap: 8px;
           flex-wrap: wrap;
+          padding-top: 10px;
+          border-top: 1px solid #f5dbe3;
         }
         .smd-tabs button {
-          border: none;
-          background: transparent;
-          padding: 9px 16px;
-          border-radius: 999px;
-          font-weight: 500;
+          border: 1px solid #f4dce4;
+          background: #fff;
           color: #555;
+          padding: 8px 14px;
+          border-radius: 999px;
+          font-size: 13px;
+          font-weight: 600;
           cursor: pointer;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 7px;
-          transition: 0.2s;
+          gap: 6px;
+          transition: all 0.2s ease;
         }
-        .smd-tabs button.active,
         .smd-tabs button:hover {
-          background: #ffe9f0;
+          border-color: #ff4d79;
           color: #ff4d79;
+        }
+        .smd-tabs button.active {
+          background: linear-gradient(135deg, #ff4d79, #ff7597);
+          border-color: transparent;
+          color: #fff;
+          box-shadow: 0 6px 16px rgba(255, 77, 121, 0.25);
+        }
+        .smd-badge {
+          background: #fff;
+          color: #ff4d79;
+          border-radius: 999px;
+          padding: 1px 7px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+        .smd-tabs button.active .smd-badge {
+          background: rgba(255, 255, 255, 0.25);
+          color: #fff;
         }
         .smd-user-actions {
           display: flex;
@@ -646,29 +1550,33 @@ export default function SoulMatchDashboard() {
           gap: 12px;
         }
         .smd-welcome {
-          font-size: 14px;
-          font-weight: 500;
-          color: #555;
+          font-size: 13px;
+          font-weight: 600;
+          color: #444;
         }
         .smd-logout-btn {
-          background: #ff4d79;
-          color: #fff;
-          border: none;
-          padding: 8px 16px;
-          border-radius: 999px;
+          border: 1px solid #f4dce4;
+          background: #fff;
+          color: #ff4d79;
+          padding: 8px 14px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 600;
           cursor: pointer;
-          font-weight: 500;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 6px;
         }
+        .smd-logout-btn:hover {
+          background: #fff0f4;
+        }
         .smd-main {
-          padding: 28px 0 60px;
+          padding-top: 24px;
         }
         .smd-banner {
-          background: linear-gradient(135deg, #ff4d79 0%, #ff758c 100%);
+          background: linear-gradient(135deg, #ff4d79 0%, #ff7a9c 60%, #ff9eb5 100%);
           color: #fff;
-          border-radius: 18px;
+          border-radius: 22px;
           padding: 24px 28px;
           display: flex;
           align-items: center;
@@ -676,25 +1584,69 @@ export default function SoulMatchDashboard() {
           gap: 20px;
           flex-wrap: wrap;
           margin-bottom: 24px;
-          box-shadow: 0 12px 28px rgba(255, 77, 121, 0.22);
+          box-shadow: 0 16px 34px rgba(255, 77, 121, 0.22);
+        }
+        .smd-contact-notice {
+          background: #fff0f4;
+          border: 1px solid #f9c8d8;
+          border-radius: 14px;
+          padding: 12px 16px;
+          margin-bottom: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          font-size: 13px;
+          color: #881337;
+        }
+        .smd-contact-notice > div {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .smd-contact-notice i {
+          color: #ff4d79;
+          font-size: 16px;
+        }
+        .smd-contact-notice button {
+          background: #ff4d79;
+          color: #fff;
+          border: none;
+          padding: 8px 14px;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
         }
         .smd-banner-left {
           display: flex;
           align-items: center;
           gap: 16px;
         }
+        .smd-banner-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 11px;
+          font-weight: 600;
+          background: rgba(255, 255, 255, 0.2);
+          padding: 3px 10px;
+          border-radius: 999px;
+          margin-bottom: 6px;
+        }
         .smd-avatar {
           width: 68px;
           height: 68px;
           border-radius: 50%;
-          overflow: hidden;
           background: rgba(255, 255, 255, 0.25);
+          border: 2px solid rgba(255, 255, 255, 0.8);
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 26px;
           font-weight: 700;
-          border: 2px solid rgba(255, 255, 255, 0.7);
+          overflow: hidden;
           flex-shrink: 0;
         }
         .smd-avatar img {
@@ -702,67 +1654,110 @@ export default function SoulMatchDashboard() {
           height: 100%;
           object-fit: cover;
         }
-        .smd-banner-left h1 {
+        .smd-banner h1 {
           font-size: 22px;
-          margin-bottom: 4px;
+          font-weight: 700;
+          margin: 0;
         }
-        .smd-banner-left p {
-          font-size: 14px;
+        .smd-banner p {
+          font-size: 13px;
           opacity: 0.92;
+          margin: 2px 0 0;
         }
         .smd-stats-row {
           display: flex;
-          gap: 12px;
+          gap: 10px;
           flex-wrap: wrap;
         }
         .smd-stat-pill {
-          background: rgba(255, 255, 255, 0.18);
-          padding: 10px 18px;
-          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.2);
+          backdrop-filter: blur(8px);
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          border-radius: 14px;
+          padding: 10px 16px;
           text-align: center;
-          min-width: 105px;
+          min-width: 82px;
+          color: #fff;
+          cursor: pointer;
+          transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+        }
+        .smd-stat-pill:hover {
+          background: rgba(255, 255, 255, 0.32);
+          transform: translateY(-2px);
+        }
+        .smd-stat-pill.active {
+          background: rgba(255, 255, 255, 0.36);
+          border-color: #fff;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
         }
         .smd-stat-pill strong {
           display: block;
           font-size: 18px;
+          line-height: 1.2;
         }
         .smd-stat-pill span {
-          font-size: 12px;
-          opacity: 0.9;
+          font-size: 11px;
+          opacity: 0.92;
         }
         .smd-filter-bar {
           display: grid;
           grid-template-columns: 2fr 1fr 1fr;
           gap: 12px;
-          margin-bottom: 24px;
+          margin-bottom: 22px;
         }
-        .smd-filter-bar input,
-        .smd-filter-bar select {
-          padding: 12px 14px;
-          border-radius: 10px;
-          border: 1px solid #eccfd8;
-          background: #fff;
+        .smd-search-wrap {
+          position: relative;
+          display: flex;
+          align-items: center;
+        }
+        .smd-search-wrap i {
+          position: absolute;
+          left: 14px;
+          color: #999;
           font-size: 14px;
+        }
+        .smd-search-wrap input {
+          width: 100%;
+          padding: 11px 14px 11px 38px;
+          border: 1px solid #eed6de;
+          border-radius: 12px;
+          font-size: 14px;
+          background: #fff;
+          outline: none;
+        }
+        .smd-filter-bar select {
+          padding: 11px 12px;
+          border: 1px solid #eed6de;
+          border-radius: 12px;
+          font-size: 14px;
+          background: #fff;
           outline: none;
         }
         .smd-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
           gap: 20px;
         }
         .smd-card {
           background: #fff;
-          border-radius: 16px;
-          overflow: hidden;
+          border-radius: 18px;
           border: 1px solid #f4dce4;
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+          overflow: hidden;
+          box-shadow: 0 8px 22px rgba(255, 77, 121, 0.06);
           display: flex;
           flex-direction: column;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .smd-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 14px 28px rgba(255, 77, 121, 0.12);
         }
         .smd-card-img {
-          height: 220px;
+          height: 210px;
           position: relative;
-          background: #ffeaf0;
+          background: #ffeef4;
+          cursor: pointer;
+          overflow: hidden;
         }
         .smd-card-img img {
           width: 100%;
@@ -787,63 +1782,202 @@ export default function SoulMatchDashboard() {
           color: #ff4d79;
           padding: 4px 10px;
           border-radius: 999px;
-          font-size: 12px;
+          font-size: 11px;
           font-weight: 600;
+        }
+        .smd-tag-left {
+          position: absolute;
+          top: 12px;
+          left: 12px;
+          background: rgba(15, 23, 42, 0.72);
+          color: #fff;
+          padding: 4px 10px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 500;
         }
         .smd-card-body {
           padding: 18px;
           display: flex;
           flex-direction: column;
           flex: 1;
+          gap: 8px;
+        }
+        .smd-card-title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
         }
         .smd-card-body h3 {
-          font-size: 18px;
-          margin-bottom: 4px;
+          font-size: 17px;
+          margin: 0;
+          color: #1f1f1f;
+        }
+        .smd-chip-mini {
+          font-size: 11px;
+          font-weight: 600;
+          color: #ff4d79;
+          background: #fff0f4;
+          padding: 3px 8px;
+          border-radius: 8px;
+          white-space: nowrap;
         }
         .smd-meta {
           font-size: 13px;
-          color: #ff4d79;
-          font-weight: 500;
-          margin-bottom: 10px;
+          color: #666;
+          margin: 0;
+        }
+        .smd-mini-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .smd-mini-chips span {
+          font-size: 11px;
+          background: #f8f2f5;
+          color: #555;
+          padding: 3px 8px;
+          border-radius: 6px;
         }
         .smd-bio {
           font-size: 13px;
-          color: #666;
+          color: #555;
           line-height: 1.5;
+          margin: 2px 0 8px;
           flex: 1;
-          margin-bottom: 14px;
         }
         .smd-card-actions {
           display: flex;
           gap: 8px;
+          margin-top: auto;
         }
         .smd-btn-interest {
           flex: 1;
-          background: #ff4d79;
-          color: #fff;
           border: none;
+          background: linear-gradient(135deg, #ff4d79, #ff7597);
+          color: #fff;
           padding: 10px 12px;
           border-radius: 10px;
+          font-size: 13px;
           font-weight: 600;
           cursor: pointer;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 6px;
         }
         .smd-btn-interest.sent {
-          background: #16a34a;
-        }
-        .smd-btn-shortlist {
-          width: 42px;
-          border: 1px solid #f0cbd6;
-          background: #fff;
+          background: #ffe9f0;
           color: #ff4d79;
+        }
+        .smd-btn-view,
+        .smd-btn-shortlist {
+          border: 1px solid #f0cfd9;
+          background: #fff;
+          color: #666;
+          width: 40px;
           border-radius: 10px;
           cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
         }
         .smd-btn-shortlist.saved {
-          background: #ffe9f0;
+          background: #fff0f4;
+          border-color: #ff4d79;
+          color: #ff4d79;
+        }
+        .smd-btn-decline {
+          border: 1px solid #e5e7eb;
+          background: #f9fafb;
+          color: #555;
+          padding: 10px 14px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+        }
+        .smd-subtabs {
+          display: flex;
+          gap: 10px;
+          margin-bottom: 18px;
+        }
+        .smd-subtabs button {
+          border: 1px solid #f4dce4;
+          background: #fff;
+          color: #555;
+          padding: 9px 16px;
+          border-radius: 12px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .smd-subtabs button.active {
+          background: #ff4d79;
+          border-color: #ff4d79;
+          color: #fff;
+        }
+        .smd-interest-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .smd-interest-avatar {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          background: #ffeef4;
+          color: #ff4d79;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 700;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .smd-interest-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .smd-status-pill {
+          margin-left: auto;
+          font-size: 11px;
+          font-weight: 600;
+          text-transform: capitalize;
+          padding: 4px 10px;
+          border-radius: 999px;
+        }
+        .smd-status-pill.pending {
+          background: #fef3c7;
+          color: #b45309;
+        }
+        .smd-status-pill.accepted {
+          background: #dcfce7;
+          color: #15803d;
+        }
+        .smd-status-pill.declined {
+          background: #fee2e2;
+          color: #b91c1c;
+        }
+        .smd-contact-reveal {
+          background: #ecfdf5;
+          color: #065f46;
+          padding: 8px 12px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
         .smd-empty {
           background: #fff;
@@ -860,14 +1994,40 @@ export default function SoulMatchDashboard() {
         }
         .smd-profile-card {
           background: #fff;
-          border-radius: 16px;
+          border-radius: 18px;
           padding: 28px;
           border: 1px solid #f4dce4;
+        }
+        .smd-profile-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 16px;
+          flex-wrap: wrap;
+          margin-bottom: 18px;
+        }
+        .smd-completeness-box {
+          min-width: 180px;
+          font-size: 12px;
+          color: #555;
+        }
+        .smd-progress-track {
+          height: 8px;
+          background: #fce7ef;
+          border-radius: 999px;
+          overflow: hidden;
+          margin-top: 6px;
+        }
+        .smd-progress-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #ff4d79, #ff85a2);
+          border-radius: 999px;
+          transition: width 0.3s ease;
         }
         .smd-subtitle {
           color: #666;
           font-size: 14px;
-          margin-bottom: 20px;
+          margin: 4px 0 0;
         }
         .smd-alert {
           padding: 12px 14px;
@@ -887,6 +2047,64 @@ export default function SoulMatchDashboard() {
           display: flex;
           flex-direction: column;
           gap: 16px;
+        }
+        .smd-photo-edit-row {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 14px 16px;
+          background: #fff8fa;
+          border: 1px dashed #e9bfd0;
+          border-radius: 14px;
+          flex-wrap: wrap;
+        }
+        .smd-photo-edit-preview {
+          width: 72px;
+          height: 72px;
+          border-radius: 50%;
+          background: #ffe9f0;
+          color: #ff4d79;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
+          font-weight: 700;
+          overflow: hidden;
+          border: 2px solid #ff4d79;
+          flex-shrink: 0;
+        }
+        .smd-photo-edit-preview img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .smd-photo-edit-actions {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .smd-photo-upload-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          align-self: flex-start;
+          background: #fff;
+          color: #ff4d79;
+          border: 1px solid #f0cfd9;
+          padding: 8px 14px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .smd-photo-upload-btn:hover {
+          background: #fff0f4;
+          border-color: #ff4d79;
+        }
+        .smd-photo-edit-actions small {
+          font-size: 12px;
+          color: #666;
         }
         .smd-row {
           display: grid;
@@ -911,6 +2129,12 @@ export default function SoulMatchDashboard() {
           border-radius: 10px;
           font-size: 14px;
           outline: none;
+          font-family: inherit;
+        }
+        .smd-field input:focus,
+        .smd-field select:focus,
+        .smd-field textarea:focus {
+          border-color: #ff4d79;
         }
         .smd-field input:disabled {
           background: #f5f5f5;
@@ -924,17 +2148,160 @@ export default function SoulMatchDashboard() {
         }
         .smd-save-btn {
           align-self: flex-start;
-          background: #ff4d79;
+          background: linear-gradient(135deg, #ff4d79, #ff7597);
           color: #fff;
           border: none;
           padding: 12px 24px;
-          border-radius: 10px;
+          border-radius: 12px;
           font-weight: 600;
           cursor: pointer;
+          box-shadow: 0 8px 20px rgba(255, 77, 121, 0.25);
+        }
+        .smd-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.55);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          z-index: 60;
+        }
+        .smd-modal {
+          background: #fff;
+          border-radius: 22px;
+          width: 100%;
+          max-width: 580px;
+          max-height: 90vh;
+          overflow-y: auto;
+          padding: 26px;
+          position: relative;
+          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.22);
+        }
+        .smd-modal-close {
+          position: absolute;
+          top: 16px;
+          right: 16px;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: none;
+          background: #fff0f4;
+          color: #ff4d79;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .smd-modal-top {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 18px;
+          padding-right: 36px;
+        }
+        .smd-modal-avatar {
+          width: 64px;
+          height: 64px;
+          border-radius: 50%;
+          background: #ffeef4;
+          color: #ff4d79;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 24px;
+          font-weight: 700;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .smd-modal-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .smd-modal-top h2 {
+          margin: 0;
+          font-size: 20px;
+        }
+        .smd-modal-top p {
+          margin: 2px 0 0;
+          font-size: 13px;
+          color: #666;
+        }
+        .smd-detail-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+        .smd-detail-grid div {
+          background: #fff8fa;
+          border: 1px solid #f4dce4;
+          border-radius: 10px;
+          padding: 10px 12px;
+        }
+        .smd-detail-grid span {
+          display: block;
+          font-size: 11px;
+          color: #888;
+        }
+        .smd-detail-grid strong {
+          font-size: 13px;
+          color: #2d2d2d;
+        }
+        .smd-detail-block {
+          margin-top: 12px;
+        }
+        .smd-detail-block h4 {
+          font-size: 13px;
+          color: #ff4d79;
+          margin: 0 0 4px;
+        }
+        .smd-detail-block p {
+          font-size: 13px;
+          color: #444;
+          line-height: 1.6;
+          margin: 0;
+        }
+        button:active {
+          transform: scale(0.96);
         }
         @media (max-width: 768px) {
+          .smd-nav {
+            gap: 10px;
+            padding: 12px 0;
+          }
+          .smd-tabs {
+            order: 3;
+            width: 100%;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            padding-bottom: 4px;
+          }
+          .smd-tabs button {
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .smd-welcome {
+            display: none;
+          }
+          .smd-banner {
+            padding: 18px;
+          }
+          .smd-stat-pill {
+            flex: 1;
+            min-width: 70px;
+            padding: 8px 10px;
+          }
           .smd-filter-bar {
             grid-template-columns: 1fr;
+          }
+          .smd-profile-card {
+            padding: 18px;
+          }
+          .smd-save-btn {
+            width: 100%;
           }
         }
       `}</style>

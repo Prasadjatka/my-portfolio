@@ -72,35 +72,42 @@ export default function TermsPage() {
       </section>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>4. Ephemeral Service Disclaimer</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>4. Intended Use — Pure Messaging Only</h2>
+        <p>
+          This application is built strictly for <strong>pure, lawful personal and professional messaging</strong>. You agree to use this app solely for genuine communication purposes and <strong>not for any illegal, fraudulent, harmful, abusive, harassing, deceptive, or bad-faith intentions</strong>. Any misuse of the platform for unlawful activities, spam, threats, or malicious intent is strictly prohibited and may result in immediate termination of access and reporting to appropriate authorities.
+        </p>
+      </section>
+
+      <section style={{ marginBottom: '2rem' }}>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>5. Ephemeral Service Disclaimer</h2>
         <p>
           The service is designed for <strong>ephemeral communication</strong>. You acknowledge that once a message is marked as seen, it is permanently deleted from our servers. We do not provide backup services for your communication history. It is your responsibility to maintain local copies of important information.
         </p>
       </section>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>5. Limitation of Liability</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>6. Limitation of Liability</h2>
         <p>
           To the maximum extent permitted by applicable law in India, the application shall not be liable for any indirect, incidental, special, consequential or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses.
         </p>
       </section>
 	  
 	  <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>6. Not Yet Published</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>7. Not Yet Published</h2>
         <p>By registering You Agree that , i also know that this app is still in Development Phase so bugs may be seen, which is acceptible by me.<br />
 		Once this app becomes Production Ready then only i will treat it as a normal app.
         </p>
       </section>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>7. Governing Law & Jurisdiction</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>8. Governing Law & Jurisdiction</h2>
         <p>
           These Terms shall be governed by and construed in accordance with the laws of <strong>India</strong>. Any disputes relating to these Terms shall be subject to the exclusive jurisdiction of the courts located in Mumbai, Maharashtra, India.
         </p>
       </section>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>8. Reporting Violations</h2>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3B82F6', marginBottom: '1rem', textTransform: 'uppercase' }}>9. Reporting Violations</h2>
         <p>
           To report any violations of these Terms or the IT Rules, 2021, please contact our Grievance Officer at <strong>support@socialmvp.in</strong>.
         </p>

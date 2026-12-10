@@ -105,8 +105,8 @@ export default function SquaresCubesGame() {
   if (!question) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-700 via-purple-700 to-pink-600 flex items-center justify-center p-6">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl p-8">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-700 via-purple-700 to-pink-600 flex items-center justify-center p-4 sm:p-6">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl p-5 sm:p-8">
 
         <div className="flex justify-between mb-6">
           <div>
@@ -130,13 +130,13 @@ export default function SquaresCubesGame() {
           </div>
         </div>
 
-        <div className="bg-indigo-50 rounded-2xl p-8 text-center mb-8">
-          <h1 className="text-3xl font-bold">
+        <div className="bg-indigo-50 rounded-2xl p-5 sm:p-8 text-center mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold">
             {question.text}
           </h1>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {question.options.map((option) => {
             let color =
               "bg-blue-500 hover:bg-blue-600 text-white";
@@ -155,7 +155,7 @@ export default function SquaresCubesGame() {
               <button
                 key={option}
                 onClick={() => chooseAnswer(option)}
-                className={`${color} rounded-2xl p-5 text-2xl font-bold transition-all duration-300`}
+                className={`${color} rounded-2xl p-4 sm:p-5 text-xl sm:text-2xl font-bold transition-all duration-200 active:scale-95`}
               >
                 {option}
               </button>
@@ -172,7 +172,7 @@ export default function SquaresCubesGame() {
             setSelected(null);
             setQuestion(generateQuestion());
           }}
-          className="w-full mt-8 bg-gray-900 text-white py-4 rounded-2xl text-lg font-semibold hover:bg-black"
+          className="w-full mt-6 sm:mt-8 bg-gray-900 text-white py-3.5 sm:py-4 rounded-2xl text-base sm:text-lg font-semibold hover:bg-black active:scale-95 transition-all duration-200"
         >
           Restart Game
         </button>

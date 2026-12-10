@@ -6,27 +6,29 @@ export default function SoulMatchPrivacy() {
   return (
     <div className="sm-legal-page">
       <div className="sm-legal-card">
-        <div className="sm-legal-badge">Demo / Prototype Notice</div>
         <h1>SoulMatch — Privacy Policy</h1>
         <p className="sm-legal-updated">Last updated: December 2026</p>
 
-        <div className="sm-legal-alert">
-          <strong>Important:</strong> SoulMatch is a portfolio demonstration project and is{' '}
-          <strong>not a production-ready application yet</strong>. Please avoid uploading real
-          personal documents or sensitive contact details.
-        </div>
-
         <section>
-          <h2>1. Information We Collect</h2>
+          <h2>1. Authentic Matrimony Use &amp; Prohibited Content</h2>
           <p>
-            When you register on SoulMatch, we store the profile details you provide (such as your
-            name, email, contact number, biodata, optional matrimonial preferences, and profile
-            photo) in our Supabase database and storage.
+            SoulMatch is intended strictly for the true purpose of matrimony. Uploading fake,
+            impersonated, misleading, or inappropriate data or photographs is strictly prohibited
+            and may be illegal under applicable laws.
           </p>
         </section>
 
         <section>
-          <h2>2. Profile Visibility</h2>
+          <h2>2. Information We Collect</h2>
+          <p>
+            When you register on SoulMatch, we store the profile details you provide (such as your
+            name, email, contact number, biodata, matrimonial preferences, lifestyle details,
+            interests sent/received, and profile photo) in our Supabase database and storage.
+          </p>
+        </section>
+
+        <section>
+          <h2>3. Profile Visibility</h2>
           <p>
             You can choose whether your matrimonial profile is <strong>Public</strong> (visible to
             other members in Browse Matches) or <strong>Private</strong> (hidden from public
@@ -35,7 +37,7 @@ export default function SoulMatchPrivacy() {
         </section>
 
         <section>
-          <h2>3. Authentication &amp; Demo OTP</h2>
+          <h2>4. Authentication &amp; Demo OTP</h2>
           <p>
             Account authentication is handled via Supabase Auth. The 6-digit OTP step during
             registration is a simulated verification check for demonstration purposes and does not
@@ -44,10 +46,11 @@ export default function SoulMatchPrivacy() {
         </section>
 
         <section>
-          <h2>4. Data Retention</h2>
+          <h2>5. Prototype Limitations &amp; Data Retention</h2>
           <p>
-            As this is a non-production prototype, stored demo data may be cleared periodically
-            during development and testing.
+            Because this is not a final production-ready app, there may be bugs or incomplete
+            features, and stored demo data may be cleared periodically during development and
+            testing.
           </p>
         </section>
 
