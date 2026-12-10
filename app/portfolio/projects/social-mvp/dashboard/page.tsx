@@ -1902,25 +1902,6 @@ const handleAvatarClick = (isGroup: boolean) => {
             zIndex: 50,
             flexShrink: 0
           }}>
-            {/* Brand Emblem */}
-            <div style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '14px',
-              background: 'linear-gradient(135deg, var(--accent), #2563EB)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'white',
-              fontWeight: '900',
-              fontSize: '15px',
-              letterSpacing: '0.05em',
-              marginBottom: '1rem',
-              boxShadow: '0 8px 20px -6px rgba(59, 130, 246, 0.65)'
-            }}>
-              S
-            </div>
-
             {[
               { icon: MessageSquare, id: 0, label: 'DATA' },
               { icon: ClipboardCheck, id: 1, label: 'TASKS' },
