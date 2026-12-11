@@ -14,6 +14,7 @@ export default function Home() {
     const [message, setMessage] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [checkingSession, setCheckingSession] = useState(true)
+    const [isRedirecting, setIsRedirecting] = useState(false)
     const [agreeTerms, setAgreeTerms] = useState(false)
     const router = useRouter()
 const [isMobile, setIsMobile] = useState(false)
@@ -47,6 +48,7 @@ const [isMobile, setIsMobile] = useState(false)
         const checkSession = async () => {
             const { data: { session } } = await supabase.auth.getSession()
             if (session) {
+                setIsRedirecting(true)
                 router.push('/portfolio/projects/social-mvp/dashboard')
             }
             setCheckingSession(false)
@@ -244,6 +246,7 @@ useEffect(() => {
             } else {
                 const { error } = await supabase.auth.signInWithPassword({ email, password })
                 if (error) throw error
+                setIsRedirecting(true)
                 router.push('/portfolio/projects/social-mvp/dashboard')
             }
         } catch (error: any) {
@@ -253,10 +256,77 @@ useEffect(() => {
         }
     }
 
-    if (checkingSession) {
+    if (checkingSession || isRedirecting) {
         return (
-            <div className="flex h-screen items-center justify-center bg-[#000000]">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+            <div
+                role="status"
+                aria-live="polite"
+                style={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '14px',
+                    background: 'linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e1b4b 100%)',
+                    color: '#ffffff',
+                    fontFamily: 'system-ui, -apple-system, sans-serif',
+                    padding: '24px',
+                    textAlign: 'center',
+                }}
+            >
+                <div style={{
+                    backgroundColor: 'var(--accent, #3b82f6)',
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 14px 36px -8px rgba(59, 130, 246, 0.55)',
+                    marginBottom: '4px',
+                }}>
+                    <Mail style={{ color: 'white' }} size={34} />
+                </div>
+                <h1 style={{
+                    fontSize: '2rem',
+                    fontWeight: 900,
+                    letterSpacing: '-0.025em',
+                    margin: 0,
+                    lineHeight: 1,
+                }}>
+                    SOCIAL<span style={{ color: 'var(--accent, #3b82f6)', fontStyle: 'italic', marginLeft: '4px' }}>MVP</span>
+                </h1>
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: '#cbd5e1',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                }}>
+                    <Sparkles size={13} style={{ color: 'var(--accent, #3b82f6)' }} />
+                    {isRedirecting ? 'Entering your workspace...' : 'Next-Gen Messaging'}
+                </div>
+                <div style={{
+                    width: '220px',
+                    height: '5px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                    overflow: 'hidden',
+                    marginTop: '6px',
+                }}>
+                    <div style={{
+                        width: '45%',
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: 'linear-gradient(90deg, #3b82f6, #818cf8)',
+                        animation: 'smvpSplashSlide 1.15s ease-in-out infinite',
+                    }} />
+                </div>
+                <style>{`@keyframes smvpSplashSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(240%); } }`}</style>
             </div>
         )
     }

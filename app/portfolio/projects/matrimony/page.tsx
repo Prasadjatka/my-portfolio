@@ -3,12 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import PhotoCropperModal from './PhotoCropperModal';
 
 export default function SoulMatch() {
   const router = useRouter();
 
   // Auth session state
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isRedirectingDashboard, setIsRedirectingDashboard] = useState(false);
 
   // Registration dialog state
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
@@ -24,6 +26,8 @@ export default function SoulMatch() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoName, setPhotoName] = useState('');
+  const [cropTargetSrc, setCropTargetSrc] = useState<string | null>(null);
+  const [cropTargetName, setCropTargetName] = useState('');
   const [biodata, setBiodata] = useState('');
   const [isPublicProfile, setIsPublicProfile] = useState(true);
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -386,15 +390,9 @@ export default function SoulMatch() {
     }
 
     setFormError('');
-    setPhotoFile(file);
-    setPhotoName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setCropTargetName(file.name);
+    setCropTargetSrc(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   const uploadMatrimonyPhoto = async (userId: string): Promise<string> => {
@@ -591,6 +589,7 @@ export default function SoulMatch() {
       if (data.session) {
         setIsLoggedIn(true);
         setIsLoginOpen(false);
+        setIsRedirectingDashboard(true);
         router.push('/portfolio/projects/matrimony/dashboard');
       }
     } catch {
@@ -608,7 +607,7 @@ export default function SoulMatch() {
   return (
     <>
       {/* Navigation */}
-      <nav>
+      <nav className="sm-landing-nav">
         <div className="container navbar">
           <div className="logo">
             <i className="fa-solid fa-heart"></i>SoulMatch
@@ -628,7 +627,10 @@ export default function SoulMatch() {
                 <button
                   type="button"
                   className="nav-btn"
-                  onClick={() => router.push('/portfolio/projects/matrimony/dashboard')}
+                  onClick={() => {
+                    setIsRedirectingDashboard(true);
+                    router.push('/portfolio/projects/matrimony/dashboard');
+                  }}
                 >
                   Dashboard
                 </button>
@@ -1480,6 +1482,7 @@ export default function SoulMatch() {
                   className="sm-btn-primary"
                   onClick={() => {
                     setIsRegisterOpen(false);
+                    setIsRedirectingDashboard(true);
                     router.push('/portfolio/projects/matrimony/dashboard');
                   }}
                 >
@@ -1787,6 +1790,33 @@ export default function SoulMatch() {
         </div>
       )}
 
+      <PhotoCropperModal
+        imageSrc={cropTargetSrc}
+        fileName={cropTargetName}
+        onCancel={() => setCropTargetSrc(null)}
+        onConfirm={(croppedFile, previewUrl) => {
+          setPhotoFile(croppedFile);
+          setPhotoName(croppedFile.name);
+          setPhotoPreview(previewUrl);
+          setCropTargetSrc(null);
+        }}
+      />
+
+      {isRedirectingDashboard && (
+        <div className="sm-splash-overlay" role="status" aria-live="polite">
+          <div className="sm-splash-card">
+            <div className="sm-splash-icon">
+              <i className="fa-solid fa-heart fa-beat"></i>
+            </div>
+            <h2>SoulMatch</h2>
+            <p>Preparing your matches &amp; profile...</p>
+            <div className="sm-splash-track">
+              <div className="sm-splash-bar"></div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Custom Styles Injection */}
       <style jsx global>{`
         * {
@@ -1820,7 +1850,7 @@ export default function SoulMatch() {
           margin: auto;
         }
 
-        nav {
+        .sm-landing-nav {
           position: fixed;
           top: 0;
           left: 0;
@@ -1829,6 +1859,76 @@ export default function SoulMatch() {
           background: rgba(255, 255, 255, 0.95);
           backdrop-filter: blur(10px);
           box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .sm-splash-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 3000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(135deg, #fff5f8 0%, #ffe6ee 50%, #fff0f5 100%);
+          padding: 24px;
+        }
+
+        .sm-splash-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 12px;
+          max-width: 340px;
+          width: 100%;
+        }
+
+        .sm-splash-icon {
+          width: 76px;
+          height: 76px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #ff4d79, #ff7597);
+          color: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 32px;
+          box-shadow: 0 16px 36px rgba(255, 77, 121, 0.3);
+          margin-bottom: 4px;
+        }
+
+        .sm-splash-card h2 {
+          font-size: 28px;
+          font-weight: 800;
+          color: #ff4d79;
+          margin: 0;
+        }
+
+        .sm-splash-card p {
+          font-size: 14px;
+          color: #6b4b57;
+          margin: 0;
+        }
+
+        .sm-splash-track {
+          width: 220px;
+          height: 5px;
+          border-radius: 999px;
+          background: rgba(255, 77, 121, 0.16);
+          overflow: hidden;
+          margin-top: 6px;
+        }
+
+        .sm-splash-bar {
+          width: 45%;
+          height: 100%;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #ff4d79, #ff85a3);
+          animation: smSplashSlide 1.15s ease-in-out infinite;
+        }
+
+        @keyframes smSplashSlide {
+          0% { transform: translateX(-110%); }
+          100% { transform: translateX(240%); }
         }
 
         .navbar {
@@ -2853,8 +2953,15 @@ export default function SoulMatch() {
 
         /* Responsive Breakpoints Layer */
         @media (max-width: 768px) {
+          .hero {
+            height: auto;
+            min-height: clamp(500px, 66svh, 640px);
+            padding: 108px 0 84px;
+          }
+
           .hero-content h1 {
-            font-size: 42px;
+            font-size: 40px;
+            line-height: 1.14;
           }
 
           .nav-links {
@@ -2862,11 +2969,58 @@ export default function SoulMatch() {
           }
 
           .search-section {
-            margin-top: -40px;
+            margin-top: -46px;
+          }
+
+          .section {
+            padding: 60px 0;
+          }
+
+          .section-title {
+            margin-bottom: 34px;
+          }
+
+          .section-title h2 {
+            font-size: 30px;
+          }
+
+          .features,
+          .profiles,
+          .testimonials,
+          .plans,
+          .footer-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+          }
+
+          .profile-card {
+            height: 380px;
+          }
+
+          .feature-card,
+          .testimonial,
+          .plan {
+            padding: 26px 20px;
           }
 
           .plan.active {
             transform: scale(1);
+          }
+
+          .stat h2 {
+            font-size: 36px;
+          }
+
+          .cta {
+            padding: 76px 20px;
+          }
+
+          .cta h2 {
+            font-size: 32px;
+          }
+
+          footer {
+            padding: 44px 0 20px;
           }
 
           .sm-row-2 {
@@ -2874,7 +3028,9 @@ export default function SoulMatch() {
           }
 
           .sm-modal-card {
-            padding: 28px 20px 24px;
+            padding: 26px 20px 22px;
+            max-height: 92svh;
+            overflow-y: auto;
           }
         }
 
@@ -2888,16 +3044,72 @@ export default function SoulMatch() {
         }
 
         @media (max-width: 640px) {
+          .navbar {
+            padding: 12px 0;
+          }
+
+          .logo {
+            font-size: 22px;
+          }
+
+          .nav-actions {
+            gap: 8px;
+          }
+
+          .nav-btn,
+          .nav-btn-outline {
+            padding: 8px 14px;
+            font-size: 12.5px;
+          }
+
+          .hero {
+            min-height: clamp(470px, 62svh, 580px);
+            padding: 96px 0 76px;
+          }
+
           .hero-content h1 {
             font-size: 32px;
+            margin-bottom: 14px;
           }
+
+          .hero-content p {
+            font-size: 15.5px;
+            line-height: 1.55;
+            margin-bottom: 24px;
+          }
+
           .hero-buttons {
             flex-direction: column;
             align-items: stretch;
-            gap: 12px;
+            gap: 10px;
           }
+
+          .hero-buttons .btn {
+            width: 100%;
+            text-align: center;
+            padding: 13px 20px;
+          }
+
           .search-box {
             padding: 18px;
+            gap: 12px;
+            border-radius: 16px;
+          }
+
+          .search-box select,
+          .search-box input,
+          .search-btn {
+            padding: 13px 14px;
+          }
+
+          .sm-modal-backdrop {
+            padding: 12px;
+            align-items: flex-end;
+          }
+
+          .sm-modal-card {
+            border-radius: 22px 22px 16px 16px;
+            padding: 24px 18px 20px;
           }
         }
       `}</style>

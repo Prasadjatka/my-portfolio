@@ -10,7 +10,7 @@ import TasksTab from './tasksTab'
 import CallsTab from './callsTab'
 import PostsTab from './postsTab'
 import ProfilesTab from './profilesTab'
-import { LogOut, User, MessageSquare, Send, AtSign, ShieldCheck, Hash, Settings, Users, Phone, ClipboardCheck, Clapperboard, Image as ImageIcon, Smile, Trash2, Loader2, Check, AlertCircle, CheckCheck, CheckCircle, Copy, Paperclip, FileText, Film, Mic, Download, X, Video, MoreVertical, Search, Plus, ArrowLeft } from 'lucide-react'
+import { LogOut, User, MessageSquare, Send, AtSign, ShieldCheck, Hash, Settings, Users, Phone, ClipboardCheck, Clapperboard, Image as ImageIcon, Smile, Trash2, Loader2, Check, AlertCircle, CheckCheck, CheckCircle, Copy, Paperclip, FileText, Film, Mic, Download, X, Video, MoreVertical, Search, Plus, ArrowLeft, Mail, Sparkles } from 'lucide-react'
 
 export default function DashboardPage() {
   const [user, setUser] = useState<any>(null)
@@ -775,22 +775,75 @@ const handleAvatarClick = (isGroup: boolean) => {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        height: '100vh',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: '#000000'
-      }}>
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100vh',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '14px',
+          background: 'linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e1b4b 100%)',
+          color: '#ffffff',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          padding: '24px',
+          textAlign: 'center',
+        }}
+      >
         <div style={{
-          height: '40px',
-          width: '40px',
-          border: '4px solid #3B82F6',
-          borderTopColor: 'transparent',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite'
-        }}></div>
-        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+          backgroundColor: '#3b82f6',
+          width: '68px',
+          height: '68px',
+          borderRadius: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 14px 36px -8px rgba(59, 130, 246, 0.55)',
+          marginBottom: '4px',
+        }}>
+          <Mail style={{ color: 'white' }} size={34} />
+        </div>
+        <h1 style={{
+          fontSize: '2rem',
+          fontWeight: 900,
+          letterSpacing: '-0.025em',
+          margin: 0,
+          lineHeight: 1,
+        }}>
+          SOCIAL<span style={{ color: '#3b82f6', fontStyle: 'italic', marginLeft: '4px' }}>MVP</span>
+        </h1>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          color: '#cbd5e1',
+          fontSize: '12px',
+          fontWeight: 600,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+        }}>
+          <Sparkles size={13} style={{ color: '#3b82f6' }} />
+          Loading your conversations...
+        </div>
+        <div style={{
+          width: '220px',
+          height: '5px',
+          borderRadius: '999px',
+          backgroundColor: 'rgba(59, 130, 246, 0.2)',
+          overflow: 'hidden',
+          marginTop: '6px',
+        }}>
+          <div style={{
+            width: '45%',
+            height: '100%',
+            borderRadius: '999px',
+            background: 'linear-gradient(90deg, #3b82f6, #818cf8)',
+            animation: 'smvpDashSlide 1.15s ease-in-out infinite',
+          }} />
+        </div>
+        <style>{`@keyframes smvpDashSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(240%); } }`}</style>
       </div>
     )
   }

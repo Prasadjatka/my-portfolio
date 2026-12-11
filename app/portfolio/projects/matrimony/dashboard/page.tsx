@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import PhotoCropperModal from '../PhotoCropperModal';
 
 interface MatrimonyProfile {
   id: string;
@@ -56,6 +57,10 @@ export default function SoulMatchDashboard() {
   const [activeTab, setActiveTab] = useState<'matches' | 'interests' | 'shortlist' | 'profile'>('matches');
   const [interestSubTab, setInterestSubTab] = useState<'received' | 'sent' | 'contacts'>('received');
   const [selectedProfile, setSelectedProfile] = useState<MatrimonyProfile | null>(null);
+  const [photoLightboxUrl, setPhotoLightboxUrl] = useState<string | null>(null);
+  const [photoLightboxName, setPhotoLightboxName] = useState('');
+  const [cropTargetSrc, setCropTargetSrc] = useState<string | null>(null);
+  const [cropTargetName, setCropTargetName] = useState('');
 
   // My profile form state
   const [myProfile, setMyProfile] = useState<MatrimonyProfile | null>(null);
@@ -231,8 +236,9 @@ export default function SoulMatchDashboard() {
       return;
     }
     setProfileError('');
-    setPhotoFile(file);
-    setPhotoPreview(URL.createObjectURL(file));
+    setCropTargetName(file.name);
+    setCropTargetSrc(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   const uploadProfilePhoto = async (uid: string): Promise<string> => {
@@ -503,9 +509,15 @@ export default function SoulMatchDashboard() {
 
   if (loading) {
     return (
-      <div className="smd-loading">
-        <i className="fa-solid fa-heart fa-beat"></i>
-        <p>Loading your SoulMatch Dashboard...</p>
+      <div className="smd-loading" role="status" aria-live="polite">
+        <div className="smd-splash-icon">
+          <i className="fa-solid fa-heart fa-beat"></i>
+        </div>
+        <h2>SoulMatch</h2>
+        <p>Loading your matches &amp; profile...</p>
+        <div className="smd-splash-track">
+          <div className="smd-splash-bar"></div>
+        </div>
         <style jsx>{`
           .smd-loading {
             min-height: 100vh;
@@ -513,14 +525,54 @@ export default function SoulMatchDashboard() {
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 14px;
-            background: linear-gradient(135deg, #fff5f8 0%, #ffeef4 100%);
-            color: #ff4d79;
+            gap: 12px;
+            background: linear-gradient(135deg, #fff5f8 0%, #ffe6ee 50%, #fff0f5 100%);
             font-family: 'Poppins', sans-serif;
-            font-size: 17px;
+            padding: 24px;
+            text-align: center;
           }
-          .smd-loading i {
-            font-size: 38px;
+          .smd-splash-icon {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff4d79, #ff7597);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 16px 36px rgba(255, 77, 121, 0.3);
+            margin-bottom: 4px;
+          }
+          .smd-loading h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #ff4d79;
+            margin: 0;
+          }
+          .smd-loading p {
+            font-size: 14px;
+            color: #6b4b57;
+            margin: 0;
+          }
+          .smd-splash-track {
+            width: 220px;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 77, 121, 0.16);
+            overflow: hidden;
+            margin-top: 6px;
+          }
+          .smd-splash-bar {
+            width: 45%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff4d79, #ff85a3);
+            animation: smdSplashSlide 1.15s ease-in-out infinite;
+          }
+          @keyframes smdSplashSlide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(240%); }
           }
         `}</style>
       </div>
@@ -884,6 +936,15 @@ export default function SoulMatchDashboard() {
                                 >
                                   <i className="fa-solid fa-xmark"></i> Decline
                                 </button>
+                                {requester && (
+                                  <button
+                                    type="button"
+                                    className="smd-btn-view-profile"
+                                    onClick={() => setSelectedProfile(requester)}
+                                  >
+                                    <i className="fa-regular fa-eye"></i> View Profile
+                                  </button>
+                                )}
                               </>
                             ) : (
                               requester && (
@@ -892,7 +953,7 @@ export default function SoulMatchDashboard() {
                                   className="smd-btn-interest sent"
                                   onClick={() => setSelectedProfile(requester)}
                                 >
-                                  View Profile
+                                  <i className="fa-regular fa-eye"></i> View Profile
                                 </button>
                               )
                             )}
@@ -963,6 +1024,15 @@ export default function SoulMatchDashboard() {
                                 >
                                   <i className="fa-solid fa-xmark"></i> Decline
                                 </button>
+                                {sender && (
+                                  <button
+                                    type="button"
+                                    className="smd-btn-view-profile"
+                                    onClick={() => setSelectedProfile(sender)}
+                                  >
+                                    <i className="fa-regular fa-eye"></i> View Profile
+                                  </button>
+                                )}
                               </>
                             ) : (
                               sender && (
@@ -971,7 +1041,7 @@ export default function SoulMatchDashboard() {
                                   className="smd-btn-interest sent"
                                   onClick={() => setSelectedProfile(sender)}
                                 >
-                                  View Profile
+                                  <i className="fa-regular fa-eye"></i> View Profile
                                 </button>
                               )
                             )}
@@ -1351,9 +1421,23 @@ export default function SoulMatchDashboard() {
             </button>
 
             <div className="smd-modal-top">
-              <div className="smd-modal-avatar">
+              <div
+                className={`smd-modal-avatar ${selectedProfile.photo_url ? 'clickable' : ''}`}
+                onClick={() => {
+                  if (selectedProfile.photo_url) {
+                    setPhotoLightboxUrl(selectedProfile.photo_url);
+                    setPhotoLightboxName(`${selectedProfile.first_name} ${selectedProfile.last_name}`.trim());
+                  }
+                }}
+                title={selectedProfile.photo_url ? 'Click to view full photo' : undefined}
+              >
                 {selectedProfile.photo_url ? (
-                  <img src={selectedProfile.photo_url} alt={selectedProfile.first_name} />
+                  <>
+                    <img src={selectedProfile.photo_url} alt={selectedProfile.first_name} />
+                    <span className="smd-avatar-zoom" aria-hidden="true">
+                      <i className="fa-solid fa-magnifying-glass-plus"></i>
+                    </span>
+                  </>
                 ) : (
                   <span>{(selectedProfile.first_name[0] || 'S').toUpperCase()}</span>
                 )}
@@ -1367,6 +1451,18 @@ export default function SoulMatchDashboard() {
                   {selectedProfile.profession || 'Member'}
                   {selectedProfile.city ? ` • ${selectedProfile.city}` : ''}
                 </p>
+                {selectedProfile.photo_url && (
+                  <button
+                    type="button"
+                    className="smd-view-photo-btn"
+                    onClick={() => {
+                      setPhotoLightboxUrl(selectedProfile.photo_url);
+                      setPhotoLightboxName(`${selectedProfile.first_name} ${selectedProfile.last_name}`.trim());
+                    }}
+                  >
+                    <i className="fa-regular fa-image"></i> View Photo
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1459,6 +1555,37 @@ export default function SoulMatchDashboard() {
         </div>
       )}
 
+      {/* Full-Size Photo Lightbox */}
+      {photoLightboxUrl && (
+        <div className="smd-lightbox-backdrop" onClick={() => setPhotoLightboxUrl(null)}>
+          <div className="smd-lightbox-inner" onClick={(e) => e.stopPropagation()}>
+            <div className="smd-lightbox-bar">
+              <span>{photoLightboxName || 'Profile Photo'}</span>
+              <button
+                type="button"
+                className="smd-lightbox-exit"
+                onClick={() => setPhotoLightboxUrl(null)}
+                aria-label="Exit photo view"
+              >
+                <i className="fa-solid fa-xmark"></i> Exit
+              </button>
+            </div>
+            <img src={photoLightboxUrl} alt={photoLightboxName || 'Profile photo'} />
+          </div>
+        </div>
+      )}
+
+      <PhotoCropperModal
+        imageSrc={cropTargetSrc}
+        fileName={cropTargetName}
+        onCancel={() => setCropTargetSrc(null)}
+        onConfirm={(croppedFile, previewUrl) => {
+          setPhotoFile(croppedFile);
+          setPhotoPreview(previewUrl);
+          setCropTargetSrc(null);
+        }}
+      />
+
       <style jsx global>{`
         .smd-page {
           min-height: 100vh;
@@ -1502,6 +1629,12 @@ export default function SoulMatchDashboard() {
           gap: 8px;
         }
         .smd-tabs {
+          position: static;
+          width: auto;
+          z-index: auto;
+          background: transparent;
+          backdrop-filter: none;
+          box-shadow: none;
           display: flex;
           gap: 8px;
           flex-wrap: wrap;
@@ -1653,6 +1786,7 @@ export default function SoulMatchDashboard() {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center 18%;
         }
         .smd-banner h1 {
           font-size: 22px;
@@ -1763,6 +1897,7 @@ export default function SoulMatchDashboard() {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center 18%;
         }
         .smd-card-placeholder {
           width: 100%;
@@ -1849,6 +1984,7 @@ export default function SoulMatchDashboard() {
         }
         .smd-card-actions {
           display: flex;
+          flex-wrap: wrap;
           gap: 8px;
           margin-top: auto;
         }
@@ -1902,6 +2038,26 @@ export default function SoulMatchDashboard() {
           justify-content: center;
           gap: 6px;
         }
+        .smd-btn-view-profile {
+          flex: 1 1 100%;
+          border: 1px solid #f0cfd9;
+          background: #fff8fa;
+          color: #ff4d79;
+          padding: 9px 12px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          transition: all 0.2s ease;
+        }
+        .smd-btn-view-profile:hover {
+          background: #fff0f4;
+          border-color: #ff4d79;
+        }
         .smd-subtabs {
           display: flex;
           gap: 10px;
@@ -1947,6 +2103,7 @@ export default function SoulMatchDashboard() {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center 18%;
         }
         .smd-status-pill {
           margin-left: auto;
@@ -2214,11 +2371,103 @@ export default function SoulMatchDashboard() {
           font-weight: 700;
           overflow: hidden;
           flex-shrink: 0;
+          position: relative;
+        }
+        .smd-modal-avatar.clickable {
+          cursor: pointer;
+          border: 2px solid #ff4d79;
+        }
+        .smd-avatar-zoom {
+          position: absolute;
+          bottom: 2px;
+          right: 2px;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: rgba(255, 77, 121, 0.92);
+          color: #fff;
+          font-size: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
         .smd-modal-avatar img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center 18%;
+        }
+        .smd-view-photo-btn {
+          margin-top: 6px;
+          border: 1px solid #f0cfd9;
+          background: #fff8fa;
+          color: #ff4d79;
+          padding: 4px 10px;
+          border-radius: 999px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+        .smd-view-photo-btn:hover {
+          background: #ffeef4;
+          border-color: #ff4d79;
+        }
+        .smd-lightbox-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 80;
+          background: rgba(15, 23, 42, 0.88);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+        }
+        .smd-lightbox-inner {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          max-width: 92vw;
+          max-height: 92vh;
+        }
+        .smd-lightbox-bar {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          color: #fff;
+          font-size: 15px;
+          font-weight: 600;
+        }
+        .smd-lightbox-exit {
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          background: rgba(255, 255, 255, 0.14);
+          color: #fff;
+          padding: 7px 14px;
+          border-radius: 999px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .smd-lightbox-exit:hover {
+          background: #ff4d79;
+          border-color: #ff4d79;
+        }
+        .smd-lightbox-inner img {
+          max-width: 92vw;
+          max-height: 80vh;
+          border-radius: 16px;
+          object-fit: contain;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+          background: #111827;
         }
         .smd-modal-top h2 {
           margin: 0;
@@ -2268,40 +2517,98 @@ export default function SoulMatchDashboard() {
           transform: scale(0.96);
         }
         @media (max-width: 768px) {
+          .smd-container {
+            width: 94%;
+          }
           .smd-nav {
             gap: 10px;
-            padding: 12px 0;
+            padding: 10px 0 12px;
+          }
+          .smd-logo {
+            font-size: 20px;
+          }
+          .smd-logout-btn {
+            padding: 7px 12px;
+            font-size: 12.5px;
           }
           .smd-tabs {
             order: 3;
             width: 100%;
             flex-wrap: nowrap;
             overflow-x: auto;
+            padding-top: 8px;
             padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+          .smd-tabs::-webkit-scrollbar {
+            display: none;
           }
           .smd-tabs button {
             white-space: nowrap;
             flex-shrink: 0;
+            padding: 7px 12px;
+            font-size: 12.5px;
           }
           .smd-welcome {
             display: none;
           }
+          .smd-main {
+            padding-top: 16px;
+          }
           .smd-banner {
-            padding: 18px;
+            padding: 18px 16px;
+            border-radius: 18px;
+            gap: 14px;
+            margin-bottom: 18px;
+          }
+          .smd-avatar {
+            width: 54px;
+            height: 54px;
+            font-size: 20px;
+          }
+          .smd-banner h1 {
+            font-size: 19px;
+          }
+          .smd-stats-row {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
           }
           .smd-stat-pill {
-            flex: 1;
-            min-width: 70px;
-            padding: 8px 10px;
+            min-width: 0;
+            padding: 8px 6px;
+            border-radius: 12px;
+          }
+          .smd-stat-pill strong {
+            font-size: 16px;
           }
           .smd-filter-bar {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+          }
+          .smd-search-wrap {
+            grid-column: 1 / -1;
+          }
+          .smd-card-img {
+            height: 240px;
           }
           .smd-profile-card {
             padding: 18px;
           }
           .smd-save-btn {
             width: 100%;
+          }
+          .smd-modal-backdrop {
+            padding: 10px;
+            align-items: flex-end;
+          }
+          .smd-modal {
+            border-radius: 22px 22px 16px 16px;
+            padding: 20px 18px;
+            max-height: 88svh;
           }
         }
       `}</style>
