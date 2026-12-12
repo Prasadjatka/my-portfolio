@@ -652,6 +652,80 @@ export default function Portfolio() {
         .project-card {
           overflow:hidden;
           transition:.35s;
+          display:flex;
+          flex-direction:column;
+        }
+
+        .project-card.upcoming-card {
+          border:1px solid rgba(139,92,246,.32);
+          box-shadow: 0 10px 34px rgba(109,40,217,.10), 0 2px 10px rgba(15,23,42,.04);
+        }
+
+        .upcoming-badge {
+          position:absolute;
+          top:14px;
+          right:14px;
+          z-index:2;
+          display:inline-flex;
+          align-items:center;
+          gap:6px;
+          padding:5px 12px;
+          border-radius:999px;
+          background:rgba(15,23,42,0.72);
+          backdrop-filter:blur(8px);
+          -webkit-backdrop-filter:blur(8px);
+          border:1px solid rgba(255,255,255,0.28);
+          color:#ffffff !important;
+          font-size:0.72rem;
+          font-weight:700;
+          letter-spacing:0.6px;
+          text-transform:uppercase;
+          box-shadow:0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .upcoming-pulse {
+          width:7px;
+          height:7px;
+          border-radius:50%;
+          background:#fbbf24;
+          box-shadow:0 0 0 0 rgba(251,191,36,0.7);
+          animation:upcomingPulse 1.8s infinite;
+        }
+
+        @keyframes upcomingPulse {
+          0% { box-shadow:0 0 0 0 rgba(251,191,36,0.75); }
+          70% { box-shadow:0 0 0 8px rgba(251,191,36,0); }
+          100% { box-shadow:0 0 0 0 rgba(251,191,36,0); }
+        }
+
+        .project-image.btg-theme {
+          background: linear-gradient(135deg, #451a03 0%, #92400e 48%, #166534 100%);
+        }
+
+        .project-image.vytl-theme {
+          background: linear-gradient(135deg, #064e3b 0%, #059669 48%, #0284c7 100%);
+        }
+
+        .upcoming-pill-inline {
+          display:inline-flex;
+          align-items:center;
+          gap:6px;
+          font-size:0.72rem;
+          font-weight:700;
+          text-transform:uppercase;
+          letter-spacing:0.5px;
+          padding:3px 10px;
+          border-radius:999px;
+          background:rgba(245,158,11,0.14);
+          color:#b45309 !important;
+          border:1px solid rgba(245,158,11,0.35);
+          margin-bottom:8px;
+        }
+
+        .upcoming-pill-inline.vytl {
+          background:rgba(16,185,129,0.12);
+          color:#047857 !important;
+          border:1px solid rgba(16,185,129,0.3);
         }
 
         .project-image {
@@ -1381,6 +1455,64 @@ export default function Portfolio() {
                 <br />
                 <div style={{ textAlign: 'center' }}>
                   <a href="https://prasad-software.vercel.app/portfolio/projects/game/sqube" className="btn-links">Play the Game</a>
+                </div>
+              </div>
+            </div>
+
+            {/* Project 13 - Upcoming: BTG */}
+            <div className="project-card upcoming-card glass">
+              <div className="project-image btg-theme">
+                <span className="upcoming-badge">
+                  <span className="upcoming-pulse" aria-hidden="true" />
+                  Upcoming Project
+                </span>
+                <span className="proj-emoji">🌳</span>
+                <span className="label">BTG</span>
+              </div>
+              <div className="project-content">
+                <span className="upcoming-pill-inline">
+                  <i className="fa-solid fa-hourglass-half" aria-hidden="true" /> In Design &amp; Discovery
+                </span>
+                <h3>BTG — Ancestors &amp; Family History</h3>
+                <p><strong>Next.js, TypeScript, Interactive Lineage Graph, Archive Vault</strong></p>
+                <p>
+                  Informative heritage platform to document ancestors, map multi-generational family trees, preserve oral stories, migrations, and cultural heirlooms.
+                </p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/btg" className="btn-links">
+                    <i className="fa-solid fa-compass" aria-hidden="true" style={{ marginRight: '6px' }} />
+                    Preview Upcoming Project
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Project 14 - Upcoming: Vytl */}
+            <div className="project-card upcoming-card glass">
+              <div className="project-image vytl-theme">
+                <span className="upcoming-badge">
+                  <span className="upcoming-pulse" aria-hidden="true" />
+                  Upcoming Project
+                </span>
+                <span className="proj-emoji">⚡</span>
+                <span className="label">Vytl</span>
+              </div>
+              <div className="project-content">
+                <span className="upcoming-pill-inline vytl">
+                  <i className="fa-solid fa-heart-pulse" aria-hidden="true" /> Upcoming Release
+                </span>
+                <h3>Vytl — Fitness, Diet &amp; Sleep Tracker</h3>
+                <p><strong>Next.js, TypeScript, Interactive Metrics, Wellness Engine</strong></p>
+                <p>
+                  Holistic fitness &amp; vitality companion unifying daily motivation, adaptive workout schedules, nutrition &amp; macro tracking, sleep cycles, and habit streaks.
+                </p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/vytl" className="btn-links">
+                    <i className="fa-solid fa-bolt" aria-hidden="true" style={{ marginRight: '6px' }} />
+                    Preview Upcoming Project
+                  </Link>
                 </div>
               </div>
             </div>

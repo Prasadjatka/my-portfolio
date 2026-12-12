@@ -49,11 +49,23 @@ const [isMobile, setIsMobile] = useState(false)
             const { data: { session } } = await supabase.auth.getSession()
             if (session) {
                 setIsRedirecting(true)
-                router.push('/portfolio/projects/social-mvp/dashboard')
+                router.replace('/portfolio/projects/social-mvp/dashboard')
+            } else {
+                setIsRedirecting(false)
             }
             setCheckingSession(false)
         }
         checkSession()
+
+        const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+            if (!session) setIsRedirecting(false)
+        })
+        const handlePageShow = () => setIsRedirecting(false)
+        window.addEventListener('pageshow', handlePageShow)
+        return () => {
+            authListener.subscription.unsubscribe()
+            window.removeEventListener('pageshow', handlePageShow)
+        }
     }, [router])
 useEffect(() => {
     const checkDevice = () => {
@@ -247,7 +259,7 @@ useEffect(() => {
                 const { error } = await supabase.auth.signInWithPassword({ email, password })
                 if (error) throw error
                 setIsRedirecting(true)
-                router.push('/portfolio/projects/social-mvp/dashboard')
+                router.replace('/portfolio/projects/social-mvp/dashboard')
             }
         } catch (error: any) {
             setMessage(mapAuthError(error))
@@ -256,7 +268,7 @@ useEffect(() => {
         }
     }
 
-    if (checkingSession || isRedirecting) {
+    if (isRedirecting) {
         return (
             <div
                 role="status"
@@ -308,7 +320,7 @@ useEffect(() => {
                     textTransform: 'uppercase',
                 }}>
                     <Sparkles size={13} style={{ color: 'var(--accent, #3b82f6)' }} />
-                    {isRedirecting ? 'Entering your workspace...' : 'Next-Gen Messaging'}
+                    Entering your workspace...
                 </div>
                 <div style={{
                     width: '220px',
@@ -329,6 +341,10 @@ useEffect(() => {
                 <style>{`@keyframes smvpSplashSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(240%); } }`}</style>
             </div>
         )
+    }
+
+    if (checkingSession) {
+        return <div className="min-h-screen bg-[#020617]" />
     }
 
     return (

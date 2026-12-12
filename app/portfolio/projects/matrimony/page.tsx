@@ -116,12 +116,17 @@ export default function SoulMatch() {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setIsLoggedIn(!!session);
+      if (!session) setIsRedirectingDashboard(false);
     };
     checkSession();
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsLoggedIn(!!session);
+      if (!session) setIsRedirectingDashboard(false);
     });
+
+    const handlePageShow = () => setIsRedirectingDashboard(false);
+    window.addEventListener('pageshow', handlePageShow);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -132,6 +137,7 @@ export default function SoulMatch() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.removeEventListener('pageshow', handlePageShow);
       window.removeEventListener('keydown', handleKeyDown);
       authListener.subscription.unsubscribe();
     };
@@ -590,7 +596,7 @@ export default function SoulMatch() {
         setIsLoggedIn(true);
         setIsLoginOpen(false);
         setIsRedirectingDashboard(true);
-        router.push('/portfolio/projects/matrimony/dashboard');
+        router.replace('/portfolio/projects/matrimony/dashboard');
       }
     } catch {
       setLoginError('An unexpected error occurred while logging in.');

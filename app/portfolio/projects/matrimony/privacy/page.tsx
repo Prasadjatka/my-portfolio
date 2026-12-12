@@ -54,6 +54,15 @@ export default function SoulMatchPrivacy() {
           </p>
         </section>
 
+        <section>
+          <h2>6. Account Deletion Requests</h2>
+          <p>
+            If you wish to discontinue using SoulMatch, you can request to delete your account at any
+            time by contacting us via email. Once your account is deleted, all details from your
+            profile will be permanently erased from our databases.
+          </p>
+        </section>
+
         <div className="sm-legal-actions">
           <Link href="/portfolio/projects/matrimony" className="sm-legal-btn">
             ← Back to SoulMatch

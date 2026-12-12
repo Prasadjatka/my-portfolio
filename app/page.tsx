@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Code2, Download, Mail, Phone, Sparkles } from "lucide-react";
+import { ArrowRight, Clock, Code2, Compass, Download, Mail, Phone, Sparkles, Zap } from "lucide-react";
 
 function Reveal({
   children,
@@ -69,6 +69,33 @@ const TEASER_PROJECTS = [
     summary: "Endless runner game celebrating the everyday hustle—dodge bosses and collect chai.",
     href: "/portfolio/projects/game/daily-rat-race",
     gradient: "from-pink-500 to-rose-500",
+  },
+];
+
+const UPCOMING_PROJECTS = [
+  {
+    emoji: "🌳",
+    title: "BTG",
+    subtitle: "Ancestors & Family History",
+    status: "Upcoming Project",
+    stack: "Next.js · Interactive Lineage · Heritage Vault",
+    summary:
+      "Informative heritage archive to preserve ancestral stories, trace multi-generational family trees, and document family roots.",
+    href: "/portfolio/projects/btg",
+    gradient: "from-amber-800 via-amber-700 to-emerald-800",
+    pillClass: "bg-amber-100 text-amber-800 border-amber-200",
+  },
+  {
+    emoji: "⚡",
+    title: "Vytl",
+    subtitle: "Fitness, Diet & Sleep Tracker",
+    status: "Upcoming Project",
+    stack: "Next.js · Vitality Metrics · Wellness Engine",
+    summary:
+      "All-in-one fitness companion combining daily motivation, smart workout schedules, diet & macro planning, sleep recovery, and habits.",
+    href: "/portfolio/projects/vytl",
+    gradient: "from-emerald-600 via-teal-600 to-cyan-600",
+    pillClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
   },
 ];
 
@@ -283,6 +310,80 @@ export default function HomePage() {
                   </p>
                   <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-slate-800 group-hover:text-purple-700 transition-colors">
                     <span>View Project</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Upcoming Projects */}
+      <section className="px-4 sm:px-6 py-8 sm:py-12 max-w-5xl mx-auto w-full">
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-600 mb-2 inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> In Development · Next Up
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+                Upcoming Projects
+              </h2>
+            </div>
+            <Link
+              href="/portfolio#projects"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-purple-700 hover:text-pink-600 transition-colors"
+            >
+              View in Full Portfolio <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </Reveal>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {UPCOMING_PROJECTS.map((project, idx) => (
+            <Reveal key={project.title} delay={idx * 120}>
+              <Link
+                href={project.href}
+                className="group flex flex-col sm:flex-row h-full bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-xl border border-purple-100/90 transition-all duration-300 hover:-translate-y-1"
+              >
+                <div
+                  className={`sm:w-44 h-36 sm:h-auto bg-gradient-to-br ${project.gradient} flex flex-col items-center justify-center text-white p-5 relative shrink-0`}
+                >
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/45 backdrop-blur-sm border border-white/25">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
+                    Upcoming
+                  </span>
+                  <span className="text-4xl mb-1.5 group-hover:scale-110 transition-transform duration-300">
+                    {project.emoji}
+                  </span>
+                  <span className="text-sm font-bold tracking-wide">{project.title}</span>
+                </div>
+
+                <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${project.pillClass}`}>
+                        {project.title === "BTG" ? (
+                          <Compass className="w-3 h-3" />
+                        ) : (
+                          <Zap className="w-3 h-3" />
+                        )}
+                        {project.status}
+                      </span>
+                      <span className="text-xs font-semibold text-slate-500">
+                        {project.subtitle}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-purple-600 mb-2">
+                      {project.stack}
+                    </p>
+                    <p className="text-slate-600 text-sm leading-relaxed">
+                      {project.summary}
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-slate-800 group-hover:text-purple-700 transition-colors">
+                    <span>Explore Concept &amp; Roadmap</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>

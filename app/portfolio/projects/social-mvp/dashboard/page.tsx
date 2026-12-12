@@ -593,7 +593,7 @@ const handleAvatarClick = (isGroup: boolean) => {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
-    router.push('/portfolio/projects/social-mvp')
+    router.replace('/portfolio/projects/social-mvp')
   }
 
   const resolveAndAddParticipant = async (

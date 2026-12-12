@@ -328,7 +328,7 @@ export default function SoulMatchDashboard() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    router.push('/portfolio/projects/matrimony');
+    router.replace('/portfolio/projects/matrimony');
   };
 
   const toggleShortlist = (id: string) => {

@@ -73,6 +73,7 @@ export default function PrivacyPage() {
         <ul style={{ paddingLeft: '20px', listStyleType: 'square' }}>
           <li>Right to access information about your personal data being processed.</li>
           <li>Right to correction and erasure of your personal data (automated via our ephemeral systems).</li>
+          <li>Right to request deletion of your account via email if you wish to discontinue using the service; once deleted, all details from your profile will be permanently erased from our databases.</li>
           <li>Right of grievance redressal.</li>
           <li>Right to nominate an individual to exercise your rights in the event of death or incapacity.</li>
         </ul>
