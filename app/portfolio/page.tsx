@@ -706,6 +706,10 @@ export default function Portfolio() {
           background: linear-gradient(135deg, #064e3b 0%, #059669 48%, #0284c7 100%);
         }
 
+        .project-image.yaksha-theme {
+          background: linear-gradient(135deg, #312e81 0%, #6d28d9 52%, #d97706 100%);
+        }
+
         .upcoming-pill-inline {
           display:inline-flex;
           align-items:center;
@@ -1261,6 +1265,23 @@ export default function Portfolio() {
             <p>Selected work and featured case studies.</p>
           </div>
           <div className="projects-grid">
+
+            {/* Project - Yaksha AI */}
+            <div className="project-card glass">
+              <div className="project-image yaksha-theme">
+                <span className="proj-emoji">🦉</span>
+                <span className="label">Yaksha AI</span>
+              </div>
+              <div className="project-content">
+                <h3>Yaksha AI — Book &amp; Text Q&amp;A</h3>
+                <p><strong>Python, FastAPI, React, OpenAI-Compatible Free LLMs, BM25</strong></p>
+                <p>Upload textbooks (.pdf, .docx, .txt) or paste any text and ask questions. Searches your text, grounds answers via free OpenAI-compatible LLMs, and honestly replies &ldquo;Not Found&rdquo; when absent or invalid.</p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/yaksha-ai" className="btn-links">Launch Yaksha AI</Link>
+                </div>
+              </div>
+            </div>
 
             {/* Project 1 */}
             <div className="project-card glass">
