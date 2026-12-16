@@ -20,7 +20,7 @@ QAStatus = Literal["answered", "not_found", "invalid_question"]
 DEFAULT_LLM_PROVIDER = "ollama"
 PROVIDER_DEFAULTS: dict[str, tuple[str, str]] = {
     "ollama": ("http://localhost:11434/v1", "llama3.2"),
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-20b"),
 }
 
 SYSTEM_PROMPT = """You are Yaksha AI, an honest, strictly grounded document and textbook Q&A assistant.
@@ -307,10 +307,10 @@ def answer_with_llm(
             )
             if (
                 config.provider == "groq"
-                and used_model != "llama-3.1-8b-instant"
+                and used_model != "openai/gpt-oss-20b"
                 and "404" in str(first_exc)
             ):
-                used_model = "llama-3.1-8b-instant"
+                used_model = "openai/gpt-oss-20b"
                 logger.info("Retrying Groq with fallback model=%s", used_model)
                 completion = client.chat.completions.create(
                     model=used_model,
