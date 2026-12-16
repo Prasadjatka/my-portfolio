@@ -1,4 +1,4 @@
-"""OpenAI-compatible free LLM integration and strict grounded QA logic for Yaksha AI."""
+"""Single free open-source OpenAI-compatible LLM integration and strict grounded QA logic for Yaksha AI."""
 
 from __future__ import annotations
 
@@ -8,82 +8,16 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
+import httpx
 from openai import OpenAI
 
 from retriever import SearchResult
 
 QAStatus = Literal["answered", "not_found", "invalid_question"]
 
-
-@dataclass(frozen=True)
-class ProviderSpec:
-    """Configuration metadata for an OpenAI-compatible LLM provider."""
-
-    id: str
-    name: str
-    base_url: str
-    default_model: str
-    requires_api_key: bool
-    free_tier_note: str
-    signup_url: str
-
-
-PROVIDERS: dict[str, ProviderSpec] = {
-    "groq": ProviderSpec(
-        id="groq",
-        name="Groq (Free Tier)",
-        base_url="https://api.groq.com/openai/v1",
-        default_model="llama-3.3-70b-versatile",
-        requires_api_key=True,
-        free_tier_note="Fast free-tier inference for Llama 3.3 70B & Llama 3.1 8B.",
-        signup_url="https://console.groq.com/keys",
-    ),
-    "openrouter": ProviderSpec(
-        id="openrouter",
-        name="OpenRouter (Free Models)",
-        base_url="https://openrouter.ai/api/v1",
-        default_model="meta-llama/llama-3.3-70b-instruct:free",
-        requires_api_key=True,
-        free_tier_note="Access free open-weight models using `:free` suffixes.",
-        signup_url="https://openrouter.ai/keys",
-    ),
-    "gemini": ProviderSpec(
-        id="gemini",
-        name="Google Gemini (Free Tier)",
-        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-        default_model="gemini-2.5-flash",
-        requires_api_key=True,
-        free_tier_note="Google AI Studio free tier via OpenAI-compatible endpoint.",
-        signup_url="https://aistudio.google.com/apikey",
-    ),
-    "huggingface": ProviderSpec(
-        id="huggingface",
-        name="Hugging Face Router (Free Tier)",
-        base_url="https://router.huggingface.co/v1",
-        default_model="meta-llama/Llama-3.1-8B-Instruct",
-        requires_api_key=True,
-        free_tier_note="Free monthly inference credits for open-weight models.",
-        signup_url="https://huggingface.co/settings/tokens",
-    ),
-    "ollama": ProviderSpec(
-        id="ollama",
-        name="Ollama (100% Free Local)",
-        base_url="http://localhost:11434/v1",
-        default_model="llama3.2",
-        requires_api_key=False,
-        free_tier_note="Runs locally on your machine with zero API key or cloud cost.",
-        signup_url="https://ollama.com",
-    ),
-    "openai": ProviderSpec(
-        id="openai",
-        name="OpenAI",
-        base_url="https://api.openai.com/v1",
-        default_model="gpt-4o-mini",
-        requires_api_key=True,
-        free_tier_note="Official OpenAI API endpoint (requires funded OpenAI key).",
-        signup_url="https://platform.openai.com/api-keys",
-    ),
-}
+DEFAULT_LLM_PROVIDER = "pollinations"
+DEFAULT_LLM_BASE_URL = "https://text.pollinations.ai/openai"
+DEFAULT_LLM_MODEL = "openai"
 
 SYSTEM_PROMPT = """You are Yaksha AI, an honest, strictly grounded document and textbook Q&A assistant.
 
@@ -107,7 +41,7 @@ KEYBOARD_MASH_RE = re.compile(r"^[asdfghjklqwertyuiopzxcvbnm]{7,}$", re.IGNORECA
 
 
 class LLMConfigurationError(RuntimeError):
-    """Raised when the requested LLM provider is missing required credentials."""
+    """Raised when optional custom LLM configuration is invalid."""
 
 
 class LLMUpstreamError(RuntimeError):
@@ -162,7 +96,6 @@ def validate_question(question: str) -> tuple[bool, str]:
             "Invalid question: the input looks like repeated characters rather than a valid question.",
         )
 
-    # Catch single-word keyboard mashes like 'asdfghjkl' or consonant-only strings
     if len(words) == 1:
         token = words[0]
         if len(token) >= 6 and not re.search(r"[aeiouy]", token, re.IGNORECASE):
@@ -171,7 +104,6 @@ def validate_question(question: str) -> tuple[bool, str]:
                 "Invalid question: could not recognize a valid word or question.",
             )
         if KEYBOARD_MASH_RE.match(token) and token.lower() not in {"science", "history", "physics", "biology"}:
-            # Check vowel-to-consonant sanity for suspicious long single tokens
             vowels = sum(1 for ch in token.lower() if ch in "aeiouy")
             if vowels <= 1 and len(token) >= 7:
                 return (
@@ -182,65 +114,19 @@ def validate_question(question: str) -> tuple[bool, str]:
     return True, ""
 
 
-def resolve_llm_config(
-    provider: str | None = None,
-    model: str | None = None,
-    api_key: str | None = None,
-    base_url: str | None = None,
-) -> ResolvedLLMConfig:
-    """Resolve effective LLM provider settings from request overrides and env vars."""
-    selected_provider = (provider or os.getenv("LLM_PROVIDER") or "groq").strip().lower()
-    spec = PROVIDERS.get(selected_provider)
-
-    if spec is None and not base_url:
-        supported = ", ".join(PROVIDERS.keys())
-        raise LLMConfigurationError(
-            f"Unsupported LLM provider '{selected_provider}'. Choose one of: {supported}."
-        )
-
-    effective_base_url = (
-        (base_url or "").strip()
-        or (os.getenv("LLM_BASE_URL") or "").strip()
-        or (spec.base_url if spec else "")
-    )
-    effective_model = (
-        (model or "").strip()
-        or (os.getenv("LLM_MODEL") or "").strip()
-        or (spec.default_model if spec else "gpt-4o-mini")
-    )
-    effective_key = (
-        (api_key or "").strip()
-        or (os.getenv("LLM_API_KEY") or "").strip()
-        or _provider_specific_env_key(selected_provider)
-    )
-
-    requires_key = spec.requires_api_key if spec else True
-    if requires_key and not effective_key:
-        signup = spec.signup_url if spec else "your LLM provider"
-        provider_label = spec.name if spec else selected_provider
-        raise LLMConfigurationError(
-            f"No API key configured for {provider_label}. Set LLM_API_KEY in yaksha-ai-backend/.env "
-            f"or paste a free key in Yaksha AI Settings ({signup}), or switch provider to local Ollama."
-        )
+def resolve_llm_config() -> ResolvedLLMConfig:
+    """Resolve the single free open-source LLM config (with optional env overrides)."""
+    base_url = (os.getenv("LLM_BASE_URL") or DEFAULT_LLM_BASE_URL).strip()
+    model = (os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL).strip()
+    api_key = (os.getenv("LLM_API_KEY") or "yaksha-free").strip()
+    provider = (os.getenv("LLM_PROVIDER") or DEFAULT_LLM_PROVIDER).strip().lower()
 
     return ResolvedLLMConfig(
-        provider=selected_provider,
-        base_url=effective_base_url,
-        model=effective_model,
-        api_key=effective_key or "ollama",
+        provider=provider,
+        base_url=base_url,
+        model=model,
+        api_key=api_key,
     )
-
-
-def _provider_specific_env_key(provider: str) -> str:
-    env_map = {
-        "groq": "GROQ_API_KEY",
-        "openrouter": "OPENROUTER_API_KEY",
-        "gemini": "GEMINI_API_KEY",
-        "huggingface": "HF_TOKEN",
-        "openai": "OPENAI_API_KEY",
-    }
-    var_name = env_map.get(provider)
-    return (os.getenv(var_name) or "").strip() if var_name else ""
 
 
 def _build_context_block(results: list[SearchResult]) -> str:
@@ -331,7 +217,6 @@ def _parse_llm_response(
             model=model,
         )
 
-    # Fallback if a free model replies in plain prose instead of JSON
     lowered = raw_content.lower()
     if any(
         phrase in lowered
@@ -364,6 +249,30 @@ def _parse_llm_response(
     )
 
 
+def _call_direct_pollinations(
+    config: ResolvedLLMConfig,
+    messages: list[dict[str, str]],
+) -> str:
+    """Fallback direct POST for OpenAI-compatible endpoints mounted at the exact URL."""
+    resp = httpx.post(
+        config.base_url,
+        headers={"Content-Type": "application/json"},
+        json={
+            "model": config.model,
+            "temperature": 0.0,
+            "max_tokens": 700,
+            "messages": messages,
+        },
+        timeout=30.0,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    choices = data.get("choices") or []
+    if choices and isinstance(choices[0], dict):
+        return str((choices[0].get("message") or {}).get("content") or "")
+    return ""
+
+
 def answer_with_llm(
     question: str,
     doc_title: str,
@@ -371,14 +280,19 @@ def answer_with_llm(
     config: ResolvedLLMConfig,
     client_factory: Any | None = None,
 ) -> QAResult:
-    """Use an OpenAI-compatible LLM to evaluate the question against retrieved passages."""
+    """Use the free OpenAI-compatible LLM to evaluate the question against retrieved passages."""
     context_block = _build_context_block(results)
     user_message = (
         f"Document Title: {doc_title}\n\n"
         f"Context Passages:\n{context_block}\n\n"
         f"User Question: {question}"
     )
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_message},
+    ]
 
+    raw_content = ""
     try:
         factory = client_factory or OpenAI
         client = factory(base_url=config.base_url, api_key=config.api_key)
@@ -386,19 +300,22 @@ def answer_with_llm(
             model=config.model,
             temperature=0.0,
             max_tokens=700,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_message},
-            ],
+            messages=messages,
         )
-    except Exception as exc:
-        raise LLMUpstreamError(
-            f"Failed to query {config.provider} ({config.model}): {exc}"
-        ) from exc
-
-    raw_content = ""
-    if completion.choices and completion.choices[0].message:
-        raw_content = completion.choices[0].message.content or ""
+        if completion.choices and completion.choices[0].message:
+            raw_content = completion.choices[0].message.content or ""
+    except Exception as sdk_exc:
+        if config.provider == "pollinations" and client_factory is None:
+            try:
+                raw_content = _call_direct_pollinations(config, messages)
+            except Exception as direct_exc:
+                raise LLMUpstreamError(
+                    f"Failed to query free LLM ({config.model}): {direct_exc}"
+                ) from direct_exc
+        else:
+            raise LLMUpstreamError(
+                f"Failed to query {config.provider} ({config.model}): {sdk_exc}"
+            ) from sdk_exc
 
     if not raw_content.strip():
         return QAResult(

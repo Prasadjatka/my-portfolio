@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Cpu,
-  ExternalLink,
   FileText,
   FileUp,
   HelpCircle,
@@ -19,7 +17,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  Settings2,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -27,16 +24,6 @@ import {
 } from 'lucide-react';
 
 type QAStatus = 'answered' | 'not_found' | 'invalid_question';
-
-interface ProviderOption {
-  id: string;
-  name: string;
-  base_url: string;
-  default_model: string;
-  requires_api_key: boolean;
-  free_tier_note: string;
-  signup_url: string;
-}
 
 interface DocumentSummary {
   doc_id: string;
@@ -69,70 +56,11 @@ interface ChatEntry {
   answer: string;
   reason: string;
   sources: SourcePassage[];
-  provider?: string | null;
-  model?: string | null;
   timestamp: string;
 }
 
 const DEFAULT_API_BASE =
   process.env.NEXT_PUBLIC_YAKSHA_API_URL || '/api/yaksha';
-
-const FALLBACK_PROVIDERS: ProviderOption[] = [
-  {
-    id: 'groq',
-    name: 'Groq (Free Tier)',
-    base_url: 'https://api.groq.com/openai/v1',
-    default_model: 'llama-3.3-70b-versatile',
-    requires_api_key: true,
-    free_tier_note: 'Fast free-tier inference for Llama 3.3 70B & Llama 3.1 8B.',
-    signup_url: 'https://console.groq.com/keys',
-  },
-  {
-    id: 'openrouter',
-    name: 'OpenRouter (Free Models)',
-    base_url: 'https://openrouter.ai/api/v1',
-    default_model: 'meta-llama/llama-3.3-70b-instruct:free',
-    requires_api_key: true,
-    free_tier_note: 'Access free open-weight models using :free suffixes.',
-    signup_url: 'https://openrouter.ai/keys',
-  },
-  {
-    id: 'gemini',
-    name: 'Google Gemini (Free Tier)',
-    base_url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-    default_model: 'gemini-2.5-flash',
-    requires_api_key: true,
-    free_tier_note: 'Google AI Studio free tier via OpenAI-compatible endpoint.',
-    signup_url: 'https://aistudio.google.com/apikey',
-  },
-  {
-    id: 'huggingface',
-    name: 'Hugging Face Router (Free Tier)',
-    base_url: 'https://router.huggingface.co/v1',
-    default_model: 'meta-llama/Llama-3.1-8B-Instruct',
-    requires_api_key: true,
-    free_tier_note: 'Free monthly inference credits for open-weight models.',
-    signup_url: 'https://huggingface.co/settings/tokens',
-  },
-  {
-    id: 'ollama',
-    name: 'Ollama (100% Free Local)',
-    base_url: 'http://localhost:11434/v1',
-    default_model: 'llama3.2',
-    requires_api_key: false,
-    free_tier_note: 'Runs locally on your machine with zero API key or cloud cost.',
-    signup_url: 'https://ollama.com',
-  },
-  {
-    id: 'openai',
-    name: 'OpenAI',
-    base_url: 'https://api.openai.com/v1',
-    default_model: 'gpt-4o-mini',
-    requires_api_key: true,
-    free_tier_note: 'Official OpenAI API endpoint.',
-    signup_url: 'https://platform.openai.com/api-keys',
-  },
-];
 
 const SAMPLE_TEXTBOOKS = [
   {
@@ -203,14 +131,6 @@ function StatusBadge({ status }: { status: QAStatus }) {
 export default function YakshaAIPage() {
   const [apiBase, setApiBase] = useState(DEFAULT_API_BASE);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
-  const [serverHasKey, setServerHasKey] = useState(false);
-  const [providers, setProviders] = useState<ProviderOption[]>(FALLBACK_PROVIDERS);
-
-  const [selectedProvider, setSelectedProvider] = useState('groq');
-  const [selectedModel, setSelectedModel] = useState('llama-3.3-70b-versatile');
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
 
   const [inputMode, setInputMode] = useState<'file' | 'text'>('file');
   const [pasteTitle, setPasteTitle] = useState('');
@@ -234,40 +154,18 @@ export default function YakshaAIPage() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const entryCounterRef = useRef(0);
 
-  // Restore session-only settings asynchronously to avoid synchronous setState in effect
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      try {
-        const savedBase = sessionStorage.getItem('yaksha_api_base');
-        const savedProvider = sessionStorage.getItem('yaksha_provider');
-        const savedModel = sessionStorage.getItem('yaksha_model');
-        const savedKey = sessionStorage.getItem('yaksha_api_key');
-        if (savedBase) {
-          setApiBase(savedBase);
-        } else if (
-          !process.env.NEXT_PUBLIC_YAKSHA_API_URL &&
-          (window.location.hostname === 'localhost' ||
-            window.location.hostname === '127.0.0.1')
-        ) {
-          setApiBase('http://localhost:8000');
-        }
-        if (savedProvider) setSelectedProvider(savedProvider);
-        if (savedModel) setSelectedModel(savedModel);
-        if (savedKey) setApiKeyInput(savedKey);
-      } catch {
-        // sessionStorage unavailable
+      if (
+        !process.env.NEXT_PUBLIC_YAKSHA_API_URL &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1')
+      ) {
+        setApiBase('http://localhost:8000');
       }
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
-
-  const persistSetting = (key: string, value: string) => {
-    try {
-      sessionStorage.setItem(key, value);
-    } catch {
-      // ignore
-    }
-  };
 
   const fetchBackendStatus = useCallback(async (baseUrl: string) => {
     const cleanBase = baseUrl.replace(/\/+$/, '');
@@ -276,47 +174,22 @@ export default function YakshaAIPage() {
     try {
       const res = await fetch(`${cleanBase}/api/health`, { signal: controller.signal });
       clearTimeout(timer);
-      if (!res.ok) throw new Error('Health check failed');
-      const data = await res.json();
-
-      let loadedProviders: ProviderOption[] | null = null;
-      const provRes = await fetch(`${cleanBase}/api/providers`);
-      if (provRes.ok) {
-        const provJson = await provRes.json();
-        if (Array.isArray(provJson.providers) && provJson.providers.length > 0) {
-          loadedProviders = provJson.providers;
-        }
-      }
-
-      return {
-        online: true,
-        hasKey: Boolean(data.has_server_llm_ready),
-        providers: loadedProviders,
-      };
+      return res.ok;
     } catch {
       clearTimeout(timer);
-      return { online: false, hasKey: false, providers: null };
+      return false;
     }
   }, []);
 
   const checkBackendHealth = useCallback(async () => {
-    const result = await fetchBackendStatus(apiBase);
-    setBackendOnline(result.online);
-    setServerHasKey(result.hasKey);
-    if (result.providers) {
-      setProviders(result.providers);
-    }
+    const online = await fetchBackendStatus(apiBase);
+    setBackendOnline(online);
   }, [apiBase, fetchBackendStatus]);
 
   useEffect(() => {
     let active = true;
-    fetchBackendStatus(apiBase).then((result) => {
-      if (!active) return;
-      setBackendOnline(result.online);
-      setServerHasKey(result.hasKey);
-      if (result.providers) {
-        setProviders(result.providers);
-      }
+    fetchBackendStatus(apiBase).then((online) => {
+      if (active) setBackendOnline(online);
     });
     return () => {
       active = false;
@@ -326,19 +199,6 @@ export default function YakshaAIPage() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory, asking]);
-
-  const activeProviderMeta =
-    providers.find((p) => p.id === selectedProvider) || providers[0];
-
-  const handleProviderChange = (providerId: string) => {
-    setSelectedProvider(providerId);
-    persistSetting('yaksha_provider', providerId);
-    const found = providers.find((p) => p.id === providerId);
-    if (found) {
-      setSelectedModel(found.default_model);
-      persistSetting('yaksha_model', found.default_model);
-    }
-  };
 
   const handleFileUpload = async (file: File) => {
     setIndexError(null);
@@ -366,7 +226,7 @@ export default function YakshaAIPage() {
     } catch (err) {
       const msg =
         err instanceof TypeError
-          ? 'Could not reach the Python backend. Start FastAPI on port 8000 or update the Backend URL in Settings.'
+          ? 'Could not reach the Python backend. Ensure the server is running.'
           : err instanceof Error
             ? err.message
             : 'Upload failed.';
@@ -405,14 +265,14 @@ export default function YakshaAIPage() {
         throw new Error(data.detail || 'Failed to index pasted text.');
       }
       setActiveDoc(data);
-      setActiveDocText(data.full_text || '');
+      setActiveDocText(data.full_text || textToUse);
       setChatHistory([]);
       setSuggestedPrompts(sampleQuestions || []);
       setBackendOnline(true);
     } catch (err) {
       const msg =
         err instanceof TypeError
-          ? 'Could not reach the Python backend. Start FastAPI on port 8000 or update the Backend URL in Settings.'
+          ? 'Could not reach the Python backend. Ensure the server is running.'
           : err instanceof Error
             ? err.message
             : 'Indexing failed.';
@@ -473,9 +333,6 @@ export default function YakshaAIPage() {
         body: JSON.stringify({
           doc_id: activeDoc.doc_id,
           question: query,
-          provider: selectedProvider,
-          model: selectedModel.trim() || undefined,
-          api_key: apiKeyInput.trim() || undefined,
           document_text: (activeDocText || pasteText).trim() || undefined,
           document_title: activeDoc.title,
         }),
@@ -483,9 +340,6 @@ export default function YakshaAIPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 400 && String(data.detail || '').includes('API key')) {
-          setShowSettings(true);
-        }
         throw new Error(data.detail || 'Question answering failed.');
       }
 
@@ -498,8 +352,6 @@ export default function YakshaAIPage() {
         answer: data.answer,
         reason: data.reason,
         sources: Array.isArray(data.sources) ? data.sources : [],
-        provider: data.provider,
-        model: data.model,
         timestamp: new Date().toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
@@ -511,7 +363,7 @@ export default function YakshaAIPage() {
     } catch (err) {
       const msg =
         err instanceof TypeError
-          ? 'Cannot connect to Python FastAPI backend. Ensure it is running on port 8000.'
+          ? 'Cannot connect to Python FastAPI backend.'
           : err instanceof Error
             ? err.message
             : 'Unexpected error while asking Yaksha AI.';
@@ -550,172 +402,45 @@ export default function YakshaAIPage() {
                   Yaksha AI
                 </h1>
                 <p className="text-xs text-slate-500">
-                  Python FastAPI + OpenAI-Compatible Free LLM · Strictly Grounded Q&amp;A
+                  Python FastAPI + Free Open-Source LLM · Strictly Grounded Book Q&amp;A
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={checkBackendHealth}
-              title="Re-check Python backend health"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                backendOnline === true
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : backendOnline === false
-                    ? 'border-rose-200 bg-rose-50 text-rose-700'
-                    : 'border-slate-200 bg-slate-50 text-slate-600'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  backendOnline === true
-                    ? 'bg-emerald-500'
-                    : backendOnline === false
-                      ? 'bg-rose-500'
-                      : 'bg-slate-400 animate-pulse'
-                }`}
-              />
-              {backendOnline === true
-                ? 'Python API Online'
+          <button
+            type="button"
+            onClick={checkBackendHealth}
+            title="Re-check Python backend health"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              backendOnline === true
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : backendOnline === false
-                  ? 'Python API Offline'
-                  : 'Checking API...'}
-              <RefreshCw className="h-3 w-3 opacity-70" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowSettings((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                showSettings
-                  ? 'border-violet-500 bg-violet-600 text-white'
-                  : 'border-violet-200 bg-white text-violet-900 hover:bg-violet-50'
+                  ? 'border-rose-200 bg-rose-50 text-rose-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                backendOnline === true
+                  ? 'bg-emerald-500'
+                  : backendOnline === false
+                    ? 'bg-rose-500'
+                    : 'bg-slate-400 animate-pulse'
               }`}
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              LLM Settings
-            </button>
-          </div>
+            />
+            {backendOnline === true
+              ? 'Python API Online'
+              : backendOnline === false
+                ? 'Python API Offline'
+                : 'Checking API...'}
+            <RefreshCw className="h-3 w-3 opacity-70" />
+          </button>
         </div>
-
-        {/* Collapsible Settings Drawer */}
-        {showSettings && (
-          <div className="border-t border-violet-100 bg-white/95 px-4 py-4 sm:px-6">
-            <div className="mx-auto max-w-7xl">
-              <div className="grid gap-4 md:grid-cols-4">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Python Backend URL
-                  </label>
-                  <input
-                    type="url"
-                    value={apiBase}
-                    onChange={(e) => {
-                      setApiBase(e.target.value);
-                      persistSetting('yaksha_api_base', e.target.value);
-                    }}
-                    placeholder="http://localhost:8000"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-violet-500 focus:bg-white focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Free OpenAI-Compatible Provider
-                  </label>
-                  <select
-                    value={selectedProvider}
-                    onChange={(e) => handleProviderChange(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-violet-500 focus:bg-white focus:outline-hidden"
-                  >
-                    {providers.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Model ID
-                  </label>
-                  <input
-                    type="text"
-                    value={selectedModel}
-                    onChange={(e) => {
-                      setSelectedModel(e.target.value);
-                      persistSetting('yaksha_model', e.target.value);
-                    }}
-                    placeholder={activeProviderMeta?.default_model || 'llama-3.3-70b-versatile'}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-violet-500 focus:bg-white focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label className="text-xs font-semibold text-slate-700">
-                      API Key {activeProviderMeta?.requires_api_key ? '(Optional if in .env)' : '(Not needed)'}
-                    </label>
-                    {activeProviderMeta?.signup_url && (
-                      <a
-                        href={activeProviderMeta.signup_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[11px] font-medium text-violet-700 hover:underline"
-                      >
-                        Get free key <ExternalLink className="h-2.5 w-2.5" />
-                      </a>
-                    )}
-                  </div>
-                  <div className="flex gap-1.5">
-                    <input
-                      type={showApiKey ? 'text' : 'password'}
-                      value={apiKeyInput}
-                      onChange={(e) => {
-                        setApiKeyInput(e.target.value);
-                        persistSetting('yaksha_api_key', e.target.value);
-                      }}
-                      disabled={activeProviderMeta?.requires_api_key === false}
-                      placeholder={
-                        activeProviderMeta?.requires_api_key === false
-                          ? 'Local Ollama needs no key'
-                          : serverHasKey
-                            ? 'Using server .env key (or override)'
-                            : 'Paste free API key for this session'
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-violet-500 focus:bg-white focus:outline-hidden disabled:opacity-60"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowApiKey((v) => !v)}
-                      className="rounded-xl border border-slate-200 px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
-                    >
-                      {showApiKey ? 'Hide' : 'Show'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-              {activeProviderMeta && (
-                <p className="mt-2 text-xs text-slate-500">
-                  <Cpu className="mr-1 inline h-3.5 w-3.5 text-violet-600" />
-                  <strong>{activeProviderMeta.name}:</strong> {activeProviderMeta.free_tier_note} Endpoint:{' '}
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
-                    {activeProviderMeta.base_url}
-                  </code>
-                </p>
-              )}
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {/* Offline Helper Banner */}
         {backendOnline === false && (
           <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-sm text-amber-950 shadow-xs">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -725,11 +450,11 @@ export default function YakshaAIPage() {
                   Python FastAPI backend is not reachable at <code>{apiBase}</code>
                 </p>
                 <p className="text-xs text-amber-900/90">
-                  Start the Python server inside{' '}
+                  If running locally, start the Python server inside{' '}
                   <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">
                     yaksha-ai-backend
-                  </code>{' '}
-                  with:
+                  </code>
+                  :
                 </p>
                 <pre className="mt-1 overflow-x-auto rounded-xl bg-slate-900 px-3 py-2 text-xs text-amber-100">
                   cd yaksha-ai-backend &amp;&amp; pip install -r requirements.txt &amp;&amp; uvicorn main:app --reload --port 8000
@@ -1029,7 +754,7 @@ export default function YakshaAIPage() {
                       No Document Indexed Yet
                     </h3>
                     <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
-                      Upload a textbook (PDF/DOCX/TXT) or paste any text on the left. Yaksha AI will search inside your material using BM25 + a free OpenAI-compatible LLM and answer strictly from what it finds.
+                      Upload a textbook (PDF/DOCX/TXT) or paste any text on the left. Yaksha AI will search inside your material and answer strictly from what it finds.
                     </p>
                   </div>
                 ) : chatHistory.length === 0 ? (
@@ -1082,11 +807,6 @@ export default function YakshaAIPage() {
                           <div className="w-full max-w-[92%] rounded-2xl rounded-tl-xs border border-slate-200/80 bg-slate-50/90 p-4 shadow-xs">
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                               <StatusBadge status={entry.status} />
-                              {entry.provider && entry.model && (
-                                <span className="text-[11px] text-slate-400">
-                                  {entry.provider} · {entry.model}
-                                </span>
-                              )}
                             </div>
 
                             <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
@@ -1150,7 +870,7 @@ export default function YakshaAIPage() {
                 {asking && (
                   <div className="flex items-center gap-2 rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-3 text-xs font-medium text-violet-800">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Searching document passages and consulting {selectedProvider} ({selectedModel})...
+                    Searching document passages and generating grounded answer...
                   </div>
                 )}
                 <div ref={chatEndRef} />

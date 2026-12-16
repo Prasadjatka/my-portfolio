@@ -92,8 +92,6 @@ def test_api_paste_and_ask_answered_not_found_and_invalid():
             json={
                 "doc_id": doc_id,
                 "question": "What does Newton's First Law state?",
-                "provider": "groq",
-                "api_key": "test-key",
             },
         )
     assert ans_res.status_code == 200
@@ -118,8 +116,6 @@ def test_api_paste_and_ask_answered_not_found_and_invalid():
             json={
                 "doc_id": doc_id,
                 "question": "What does the text say about quantum entanglement?",
-                "provider": "groq",
-                "api_key": "test-key",
             },
         )
     assert nf_res.status_code == 200

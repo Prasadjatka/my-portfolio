@@ -17,7 +17,6 @@ from pydantic import BaseModel, Field
 
 from extractor import ExtractionError, extract_text_from_file
 from llm_service import (
-    PROVIDERS,
     LLMConfigurationError,
     LLMUpstreamError,
     answer_with_llm,
@@ -72,10 +71,6 @@ class PasteTextRequest(BaseModel):
 class AskRequest(BaseModel):
     doc_id: str = Field(..., min_length=1)
     question: str = Field(...)
-    provider: str | None = None
-    model: str | None = None
-    api_key: str | None = None
-    base_url: str | None = None
     top_k: int = Field(default=5, ge=1, le=10)
     document_text: str | None = None
     document_title: str | None = None
@@ -205,47 +200,14 @@ def _get_document(doc_id: str) -> StoredDocument:
 
 @app.get("/api/health")
 def health() -> dict:
-    default_provider = (os.getenv("LLM_PROVIDER") or "groq").strip().lower()
-    spec = PROVIDERS.get(default_provider)
-    has_server_key = False
-    try:
-        resolved = resolve_llm_config()
-        has_server_key = bool(resolved.api_key and resolved.api_key != "ollama") or (
-            resolved.provider == "ollama"
-        )
-        active_model = resolved.model
-    except LLMConfigurationError:
-        has_server_key = False
-        active_model = (os.getenv("LLM_MODEL") or "").strip() or (
-            spec.default_model if spec else "llama-3.3-70b-versatile"
-        )
-
+    resolved = resolve_llm_config()
     return {
         "status": "ok",
         "service": "yaksha-ai-backend",
-        "default_provider": default_provider,
-        "default_model": active_model,
-        "has_server_llm_ready": has_server_key,
+        "default_provider": resolved.provider,
+        "default_model": resolved.model,
+        "has_server_llm_ready": True,
         "indexed_documents": len(_documents),
-    }
-
-
-@app.get("/api/providers")
-def list_providers() -> dict:
-    return {
-        "default_provider": (os.getenv("LLM_PROVIDER") or "groq").strip().lower(),
-        "providers": [
-            {
-                "id": spec.id,
-                "name": spec.name,
-                "base_url": spec.base_url,
-                "default_model": spec.default_model,
-                "requires_api_key": spec.requires_api_key,
-                "free_tier_note": spec.free_tier_note,
-                "signup_url": spec.signup_url,
-            }
-            for spec in PROVIDERS.values()
-        ],
     }
 
 
@@ -325,12 +287,7 @@ def ask_question(payload: AskRequest) -> AskResponse:
         )
 
     try:
-        llm_config = resolve_llm_config(
-            provider=payload.provider,
-            model=payload.model,
-            api_key=payload.api_key,
-            base_url=payload.base_url,
-        )
+        llm_config = resolve_llm_config()
     except LLMConfigurationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
