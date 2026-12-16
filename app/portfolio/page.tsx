@@ -710,6 +710,28 @@ export default function Portfolio() {
           background: linear-gradient(135deg, #312e81 0%, #6d28d9 52%, #d97706 100%);
         }
 
+        .ai-badge {
+          position:absolute;
+          top:14px;
+          right:14px;
+          z-index:2;
+          display:inline-flex;
+          align-items:center;
+          gap:5px;
+          padding:5px 12px;
+          border-radius:999px;
+          background:rgba(15,23,42,0.72);
+          backdrop-filter:blur(8px);
+          -webkit-backdrop-filter:blur(8px);
+          border:1px solid rgba(251,191,36,0.55);
+          color:#fef3c7 !important;
+          font-size:0.74rem;
+          font-weight:700;
+          letter-spacing:0.6px;
+          text-transform:uppercase;
+          box-shadow:0 4px 14px rgba(109,40,217,0.35);
+        }
+
         .upcoming-pill-inline {
           display:inline-flex;
           align-items:center;
@@ -1269,6 +1291,7 @@ export default function Portfolio() {
             {/* Project - Yaksha AI */}
             <div className="project-card glass">
               <div className="project-image yaksha-theme">
+                <span className="ai-badge">✨ AI+</span>
                 <span className="proj-emoji">🦉</span>
                 <span className="label">Yaksha AI</span>
               </div>

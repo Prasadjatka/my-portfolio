@@ -4,23 +4,19 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
-  ArrowLeft,
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   FileText,
   FileUp,
-  HelpCircle,
   Loader2,
-  MessageSquareText,
-  RefreshCw,
   Search,
   Send,
   ShieldAlert,
   Sparkles,
   Trash2,
-  Upload,
 } from 'lucide-react';
 
 type QAStatus = 'answered' | 'not_found' | 'invalid_question';
@@ -64,7 +60,7 @@ const DEFAULT_API_BASE =
 
 const SAMPLE_TEXTBOOKS = [
   {
-    label: 'Cell Biology Chapter',
+    label: 'Cell Biology',
     title: 'Chapter 4: Cellular Energetics & Organelles',
     text: `Chapter 4: Cellular Energetics and Organelles
 
@@ -83,7 +79,7 @@ Ribosomes are non-membrane-bound molecular machines composed of ribosomal RNA (r
     ],
   },
   {
-    label: 'Indian Space History',
+    label: 'ISRO History',
     title: 'ISRO Milestones & Orbital Missions',
     text: `Brief History of Indian Space Exploration
 
@@ -103,27 +99,27 @@ In October 2008, Chandrayaan-1 confirmed the presence of water molecules on the 
   },
 ];
 
-function StatusBadge({ status }: { status: QAStatus }) {
+function StatusPill({ status }: { status: QAStatus }) {
   if (status === 'answered') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
-        <CheckCircle2 className="w-3.5 h-3.5" />
-        Answered from Text
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+        <CheckCircle2 className="h-3 w-3" />
+        Found in text
       </span>
     );
   }
   if (status === 'not_found') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200">
-        <ShieldAlert className="w-3.5 h-3.5" />
-        Not Found in Text
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+        <ShieldAlert className="h-3 w-3" />
+        Not found
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 border border-rose-200">
-      <AlertCircle className="w-3.5 h-3.5" />
-      Invalid Question
+    <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600">
+      <AlertCircle className="h-3 w-3" />
+      Invalid question
     </span>
   );
 }
@@ -226,7 +222,7 @@ export default function YakshaAIPage() {
     } catch (err) {
       const msg =
         err instanceof TypeError
-          ? 'Could not reach the Python backend. Ensure the server is running.'
+          ? 'Could not reach the Python backend.'
           : err instanceof Error
             ? err.message
             : 'Upload failed.';
@@ -272,7 +268,7 @@ export default function YakshaAIPage() {
     } catch (err) {
       const msg =
         err instanceof TypeError
-          ? 'Could not reach the Python backend. Ensure the server is running.'
+          ? 'Could not reach the Python backend.'
           : err instanceof Error
             ? err.message
             : 'Indexing failed.';
@@ -311,11 +307,11 @@ export default function YakshaAIPage() {
   const handleAsk = async (questionOverride?: string) => {
     const query = (questionOverride ?? question).trim();
     if (!activeDoc) {
-      setAskError('Upload a file or index some text first.');
+      setAskError('Add a file or paste text first.');
       return;
     }
     if (!query) {
-      setAskError('Please enter a question to ask.');
+      setAskError('Please enter a question.');
       return;
     }
 
@@ -363,7 +359,7 @@ export default function YakshaAIPage() {
     } catch (err) {
       const msg =
         err instanceof TypeError
-          ? 'Cannot connect to Python FastAPI backend.'
+          ? 'Cannot connect to Python backend.'
           : err instanceof Error
             ? err.message
             : 'Unexpected error while asking Yaksha AI.';
@@ -381,135 +377,97 @@ export default function YakshaAIPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-violet-50/60 to-amber-50/40 text-slate-900">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-violet-200/60 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/portfolio#projects"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-1.5 text-sm font-medium text-violet-800 shadow-xs transition hover:bg-violet-50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Portfolio
-            </Link>
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-amber-500 text-white shadow-sm">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div>
-                <h1 className="text-lg font-bold tracking-tight text-indigo-950 sm:text-xl">
-                  Yaksha AI
-                </h1>
-                <p className="text-xs text-slate-500">
-                  Python FastAPI + Free Open-Source LLM · Strictly Grounded Book Q&amp;A
-                </p>
-              </div>
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] antialiased selection:bg-[#007AFF]/20">
+      {/* iOS Frosted Navigation Bar */}
+      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/75 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <Link
+            href="/portfolio#projects"
+            className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition hover:opacity-75"
+          >
+            <ChevronLeft className="h-5 w-5 -ml-1" />
+            Portfolio
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-[#007AFF] to-[#5856D6] text-white shadow-xs">
+              <BookOpen className="h-4 w-4" />
             </div>
+            <span className="text-[17px] font-semibold tracking-tight text-[#1C1C1E]">
+              Yaksha AI
+            </span>
           </div>
 
           <button
             type="button"
             onClick={checkBackendHealth}
-            title="Re-check Python backend health"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              backendOnline === true
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : backendOnline === false
-                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
-            }`}
+            title="Check Python API status"
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1 text-[12px] font-medium text-[#3A3A3C] transition hover:bg-black/[0.08]"
           >
             <span
               className={`h-2 w-2 rounded-full ${
                 backendOnline === true
-                  ? 'bg-emerald-500'
+                  ? 'bg-[#34C759]'
                   : backendOnline === false
-                    ? 'bg-rose-500'
-                    : 'bg-slate-400 animate-pulse'
+                    ? 'bg-[#FF3B30]'
+                    : 'bg-[#8E8E93] animate-pulse'
               }`}
             />
             {backendOnline === true
-              ? 'Python API Online'
+              ? 'Online'
               : backendOnline === false
-                ? 'Python API Offline'
-                : 'Checking API...'}
-            <RefreshCw className="h-3 w-3 opacity-70" />
+                ? 'Offline'
+                : 'Checking'}
           </button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      {/* Main Workspace */}
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         {backendOnline === false && (
-          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-sm text-amber-950 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="font-semibold flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-amber-700" />
-                  Python FastAPI backend is not reachable at <code>{apiBase}</code>
-                </p>
-                <p className="text-xs text-amber-900/90">
-                  If running locally, start the Python server inside{' '}
-                  <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">
-                    yaksha-ai-backend
-                  </code>
-                  :
-                </p>
-                <pre className="mt-1 overflow-x-auto rounded-xl bg-slate-900 px-3 py-2 text-xs text-amber-100">
-                  cd yaksha-ai-backend &amp;&amp; pip install -r requirements.txt &amp;&amp; uvicorn main:app --reload --port 8000
-                </pre>
-              </div>
-              <button
-                type="button"
-                onClick={checkBackendHealth}
-                className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
-              >
-                Retry Connection
-              </button>
-            </div>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF9500]/25 bg-[#FF9500]/10 px-4 py-3 text-[13px] text-[#8E4B00]">
+            <span>
+              Python API offline at <code className="font-mono">{apiBase}</code>. Start{' '}
+              <code className="font-mono">uvicorn main:app --port 8000</code> if running locally.
+            </span>
+            <button
+              type="button"
+              onClick={checkBackendHealth}
+              className="rounded-full bg-[#FF9500] px-3 py-1 text-[12px] font-semibold text-white"
+            >
+              Retry
+            </button>
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Column: Knowledge Source */}
-          <section className="lg:col-span-5 space-y-5">
-            <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-sm backdrop-blur-md">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-indigo-950">
-                    1. Add Book, File, or Text
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Upload a textbook (.pdf, .docx, .txt, .md) or paste any passage
-                  </p>
-                </div>
-                <div className="inline-flex rounded-xl bg-violet-100/70 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('file')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      inputMode === 'file'
-                        ? 'bg-white text-violet-900 shadow-xs'
-                        : 'text-slate-600 hover:text-violet-900'
-                    }`}
-                  >
-                    <Upload className="mr-1 inline h-3.5 w-3.5" />
-                    Upload File
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('text')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      inputMode === 'text'
-                        ? 'bg-white text-violet-900 shadow-xs'
-                        : 'text-slate-600 hover:text-violet-900'
-                    }`}
-                  >
-                    <FileText className="mr-1 inline h-3.5 w-3.5" />
-                    Paste Text
-                  </button>
-                </div>
+          {/* Left Panel: Document Source */}
+          <section className="lg:col-span-5 space-y-4">
+            <div className="rounded-[22px] border border-black/[0.05] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+              {/* iOS Segmented Control */}
+              <div className="mb-4 grid grid-cols-2 rounded-xl bg-[#E5E5EA]/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => setInputMode('file')}
+                  className={`rounded-[9px] py-1.5 text-[13px] font-semibold transition ${
+                    inputMode === 'file'
+                      ? 'bg-white text-[#1C1C1E] shadow-[0_1px_3px_rgba(0,0,0,0.1)]'
+                      : 'text-[#636366] hover:text-[#1C1C1E]'
+                  }`}
+                >
+                  Upload File
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInputMode('text')}
+                  className={`rounded-[9px] py-1.5 text-[13px] font-semibold transition ${
+                    inputMode === 'text'
+                      ? 'bg-white text-[#1C1C1E] shadow-[0_1px_3px_rgba(0,0,0,0.1)]'
+                      : 'text-[#636366] hover:text-[#1C1C1E]'
+                  }`}
+                >
+                  Paste Text
+                </button>
               </div>
 
               {inputMode === 'file' ? (
@@ -547,29 +505,29 @@ export default function YakshaAIPage() {
                         fileInputRef.current?.click();
                       }
                     }}
-                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-9 text-center transition ${
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-10 text-center transition ${
                       dragActive
-                        ? 'border-violet-600 bg-violet-50'
-                        : 'border-violet-200 bg-violet-50/30 hover:border-violet-400 hover:bg-violet-50/60'
+                        ? 'border-[#007AFF] bg-[#007AFF]/[0.06]'
+                        : 'border-[#C7C7CC] bg-[#F9F9FB] hover:border-[#007AFF]/60 hover:bg-[#007AFF]/[0.03]'
                     }`}
                   >
                     {indexing ? (
                       <>
-                        <Loader2 className="mb-2 h-8 w-8 animate-spin text-violet-600" />
-                        <p className="text-sm font-semibold text-violet-900">
-                          Extracting &amp; indexing passages...
+                        <Loader2 className="mb-2 h-7 w-7 animate-spin text-[#007AFF]" />
+                        <p className="text-[14px] font-medium text-[#1C1C1E]">
+                          Indexing document...
                         </p>
                       </>
                     ) : (
                       <>
-                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
-                          <FileUp className="h-6 w-6" />
+                        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#007AFF]/10 text-[#007AFF]">
+                          <FileUp className="h-5 w-5" />
                         </div>
-                        <p className="text-sm font-semibold text-indigo-950">
-                          Drop your textbook or document here
+                        <p className="text-[14px] font-semibold text-[#1C1C1E]">
+                          Choose a textbook or file
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Click to browse · PDF, DOCX, TXT, MD, CSV (up to 20 MB)
+                        <p className="mt-1 text-[12px] text-[#8E8E93]">
+                          PDF, DOCX, TXT, MD, CSV · up to 20 MB
                         </p>
                       </>
                     )}
@@ -581,132 +539,102 @@ export default function YakshaAIPage() {
                     type="text"
                     value={pasteTitle}
                     onChange={(e) => setPasteTitle(e.target.value)}
-                    placeholder="Document title (e.g., Operating Systems Notes)"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-hidden"
+                    placeholder="Title (optional)"
+                    className="w-full rounded-xl bg-[#F2F2F7] px-3.5 py-2.5 text-[14px] text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden"
                   />
                   <textarea
-                    rows={8}
+                    rows={7}
                     value={pasteText}
                     onChange={(e) => setPasteText(e.target.value)}
-                    placeholder="Paste textbook chapters, lecture notes, articles, or any text here..."
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-hidden"
+                    placeholder="Paste your textbook chapter, notes, or article..."
+                    className="w-full rounded-2xl bg-[#F2F2F7] p-3.5 text-[14px] leading-relaxed text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden"
                   />
                   <button
                     type="button"
                     disabled={indexing}
                     onClick={() => handlePasteSubmit()}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#0066D6] disabled:opacity-50"
                   >
                     {indexing ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Indexing Text...
+                        Indexing...
                       </>
                     ) : (
-                      <>
-                        <Search className="h-4 w-4" />
-                        Index Text for Q&amp;A
-                      </>
+                      'Index Text'
                     )}
                   </button>
                 </div>
               )}
 
               {indexError && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF3B30]/10 px-3 py-2 text-[12px] text-[#FF3B30]">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{indexError}</span>
                 </div>
               )}
 
-              {/* Quick Sample Textbooks */}
-              <div className="mt-4 border-t border-slate-100 pt-4">
-                <p className="mb-2 text-xs font-semibold text-slate-600">
-                  Quick Try with Sample Textbooks:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {SAMPLE_TEXTBOOKS.map((sample) => (
-                    <button
-                      key={sample.label}
-                      type="button"
-                      disabled={indexing}
-                      onClick={() => handleLoadSample(sample)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50/70 px-3 py-1.5 text-xs font-medium text-violet-900 transition hover:bg-violet-100 disabled:opacity-50"
-                    >
-                      <Sparkles className="h-3 w-3 text-violet-600" />
-                      {sample.label}
-                    </button>
-                  ))}
-                </div>
+              {/* Minimal Sample Pills */}
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-black/[0.05] pt-3.5">
+                <span className="text-[12px] font-medium text-[#8E8E93]">Try sample:</span>
+                {SAMPLE_TEXTBOOKS.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    disabled={indexing}
+                    onClick={() => handleLoadSample(sample)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F2F2F7] px-3 py-1 text-[12px] font-medium text-[#007AFF] transition hover:bg-[#E5E5EA] disabled:opacity-50"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    {sample.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Indexed Document Summary Card */}
+            {/* Compact iOS Document Row */}
             {activeDoc && (
-              <div className="rounded-3xl border border-emerald-200/80 bg-white/90 p-5 shadow-xs">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
-                      <CheckCircle2 className="h-3 w-3" />
-                      Indexed &amp; Ready
-                    </span>
-                    <h3 className="mt-2 truncate text-sm font-bold text-indigo-950">
-                      {activeDoc.title}
-                    </h3>
-                    {activeDoc.filename && (
-                      <p className="truncate text-xs text-slate-500">
-                        File: {activeDoc.filename}
+              <div className="rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34C759]/12 text-[#28A745]">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-[14px] font-semibold text-[#1C1C1E]">
+                        {activeDoc.title}
+                      </h3>
+                      <p className="text-[12px] text-[#8E8E93]">
+                        {activeDoc.word_count.toLocaleString()} words · {activeDoc.chunk_count} passages
+                        {activeDoc.page_count ? ` · ${activeDoc.page_count} pages` : ''}
                       </p>
-                    )}
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleClearDoc}
-                    title="Clear active document"
-                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                    title="Remove document"
+                    className="rounded-full p-2 text-[#8E8E93] transition hover:bg-[#FF3B30]/10 hover:text-[#FF3B30]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-slate-50 px-2 py-2">
-                    <div className="text-sm font-bold text-indigo-950">
-                      {activeDoc.word_count.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-slate-500">Words</div>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 px-2 py-2">
-                    <div className="text-sm font-bold text-indigo-950">
-                      {activeDoc.chunk_count}
-                    </div>
-                    <div className="text-[11px] text-slate-500">Passages</div>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 px-2 py-2">
-                    <div className="text-sm font-bold text-indigo-950">
-                      {activeDoc.page_count ?? 'Text'}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {activeDoc.page_count ? 'Pages' : 'Format'}
-                    </div>
-                  </div>
-                </div>
-
                 <button
                   type="button"
                   onClick={() => setShowPreview((v) => !v)}
-                  className="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="mt-3 flex w-full items-center justify-between rounded-xl bg-[#F2F2F7] px-3 py-2 text-[12px] font-medium text-[#3A3A3C] transition hover:bg-[#E5E5EA]"
                 >
-                  <span>Document Preview</span>
+                  <span>Preview text</span>
                   {showPreview ? (
-                    <ChevronUp className="h-4 w-4" />
+                    <ChevronUp className="h-3.5 w-3.5" />
                   ) : (
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="h-3.5 w-3.5" />
                   )}
                 </button>
 
                 {showPreview && (
-                  <pre className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+                  <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-[#F9F9FB] p-3 text-[12px] leading-relaxed text-[#3A3A3C]">
                     {activeDoc.preview}
                   </pre>
                 )}
@@ -714,61 +642,52 @@ export default function YakshaAIPage() {
             )}
           </section>
 
-          {/* Right Column: Ask Yaksha AI */}
+          {/* Right Panel: iOS Messages-Style Q&A */}
           <section className="lg:col-span-7">
-            <div className="flex h-[680px] flex-col rounded-3xl border border-white/80 bg-white/85 shadow-sm backdrop-blur-md">
+            <div className="flex h-[620px] flex-col rounded-[22px] border border-black/[0.05] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
               {/* Chat Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-                    <MessageSquareText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-indigo-950">
-                      2. Ask Questions on Your Text
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Searches indexed passages · Replies &ldquo;Not Found&rdquo; if absent or invalid
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between border-b border-black/[0.05] px-5 py-3.5">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#1C1C1E]">
+                    Ask Yaksha AI
+                  </h2>
+                  <p className="text-[12px] text-[#8E8E93]">
+                    Answers strictly from your text · Replies &ldquo;Not found&rdquo; if absent
+                  </p>
                 </div>
                 {chatHistory.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setChatHistory([])}
-                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                    className="text-[13px] font-medium text-[#007AFF] hover:opacity-75"
                   >
-                    Clear Chat
+                    Clear
                   </button>
                 )}
               </div>
 
-              {/* Chat Messages Area */}
+              {/* Messages */}
               <div className="flex-1 space-y-4 overflow-y-auto p-5">
                 {!activeDoc ? (
-                  <div className="flex h-full flex-col items-center justify-center text-center px-6">
-                    <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100/80 text-violet-700">
-                      <HelpCircle className="h-7 w-7" />
+                  <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93]">
+                      <Search className="h-5 w-5" />
                     </div>
-                    <h3 className="text-base font-bold text-indigo-950">
-                      No Document Indexed Yet
-                    </h3>
-                    <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
-                      Upload a textbook (PDF/DOCX/TXT) or paste any text on the left. Yaksha AI will search inside your material and answer strictly from what it finds.
+                    <p className="text-[15px] font-semibold text-[#1C1C1E]">
+                      Add a book or text to begin
+                    </p>
+                    <p className="mt-1 max-w-xs text-[13px] text-[#8E8E93]">
+                      Upload a file or paste any text on the left, then ask questions here.
                     </p>
                   </div>
                 ) : chatHistory.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center text-center px-4">
-                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                      <Sparkles className="h-6 w-6" />
-                    </div>
-                    <h3 className="text-sm font-bold text-indigo-950">
-                      Ready to answer questions from &ldquo;{activeDoc.title}&rdquo;
-                    </h3>
-                    <p className="mt-1 max-w-md text-xs text-slate-500">
-                      Ask anything present in the text—or test an out-of-scope or invalid question to verify honest &ldquo;Not Found&rdquo; detection.
+                  <div className="flex h-full flex-col items-center justify-center px-4 text-center">
+                    <p className="text-[15px] font-semibold text-[#1C1C1E]">
+                      Ready for questions
                     </p>
-
+                    <p className="mt-1 max-w-sm text-[13px] text-[#8E8E93]">
+                      Ask anything from &ldquo;{activeDoc.title}&rdquo;.
+                    </p>
                     {suggestedPrompts.length > 0 && (
                       <div className="mt-4 flex flex-wrap justify-center gap-2">
                         {suggestedPrompts.map((prompt) => {
@@ -778,7 +697,7 @@ export default function YakshaAIPage() {
                               key={prompt}
                               type="button"
                               onClick={() => handleAsk(cleanPrompt)}
-                              className="rounded-xl border border-violet-200 bg-violet-50/70 px-3 py-2 text-xs font-medium text-violet-900 transition hover:bg-violet-100"
+                              className="rounded-full bg-[#F2F2F7] px-3.5 py-1.5 text-[12px] font-medium text-[#007AFF] transition hover:bg-[#E5E5EA]"
                             >
                               {prompt}
                             </button>
@@ -792,42 +711,35 @@ export default function YakshaAIPage() {
                     const isExpanded = Boolean(expandedSources[entry.id]);
                     return (
                       <div key={entry.id} className="space-y-2.5">
-                        {/* User Bubble */}
+                        {/* Outgoing iOS Blue Bubble */}
                         <div className="flex justify-end">
-                          <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm text-white shadow-xs">
+                          <div className="max-w-[80%] rounded-[18px] rounded-br-[4px] bg-[#007AFF] px-4 py-2.5 text-[14px] text-white">
                             <p>{entry.question}</p>
-                            <span className="mt-1 block text-right text-[10px] text-violet-100">
-                              {entry.timestamp}
-                            </span>
                           </div>
                         </div>
 
-                        {/* Assistant Grounded Response */}
+                        {/* Incoming iOS Bubble */}
                         <div className="flex justify-start">
-                          <div className="w-full max-w-[92%] rounded-2xl rounded-tl-xs border border-slate-200/80 bg-slate-50/90 p-4 shadow-xs">
-                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                              <StatusBadge status={entry.status} />
+                          <div className="max-w-[88%] rounded-[18px] rounded-bl-[4px] bg-[#F2F2F7] px-4 py-3 text-[#1C1C1E]">
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <StatusPill status={entry.status} />
+                              <span className="text-[11px] text-[#8E8E93]">
+                                {entry.timestamp}
+                              </span>
                             </div>
-
-                            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+                            <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
                               {entry.answer}
                             </p>
 
-                            {entry.reason && (
-                              <p className="mt-2 text-xs text-slate-500">
-                                <strong>Verification:</strong> {entry.reason}
-                              </p>
-                            )}
-
                             {entry.sources.length > 0 && (
-                              <div className="mt-3 border-t border-slate-200/80 pt-2.5">
+                              <div className="mt-2.5 border-t border-black/[0.06] pt-2">
                                 <button
                                   type="button"
                                   onClick={() => toggleSourceExpansion(entry.id)}
-                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:text-violet-900"
+                                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[#007AFF]"
                                 >
-                                  <Search className="h-3.5 w-3.5" />
-                                  {isExpanded ? 'Hide' : 'View'} Matched Source Passages ({entry.sources.length})
+                                  {isExpanded ? 'Hide' : 'View'} {entry.sources.length} source{' '}
+                                  {entry.sources.length === 1 ? 'passage' : 'passages'}
                                   {isExpanded ? (
                                     <ChevronUp className="h-3.5 w-3.5" />
                                   ) : (
@@ -836,22 +748,20 @@ export default function YakshaAIPage() {
                                 </button>
 
                                 {isExpanded && (
-                                  <div className="mt-2.5 space-y-2">
+                                  <div className="mt-2 space-y-2">
                                     {entry.sources.map((src) => (
                                       <div
                                         key={`${entry.id}-src-${src.chunk_id}`}
-                                        className="rounded-xl border border-violet-100 bg-white p-3 text-xs"
+                                        className="rounded-xl bg-white p-2.5 text-[12px] text-[#3A3A3C]"
                                       >
-                                        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-violet-900">
+                                        <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#8E8E93]">
                                           <span>
-                                            Passage {src.passage_number} · Chunk #{src.chunk_id}
+                                            Passage {src.passage_number}
                                             {src.page_hint ? ` · Page ${src.page_hint}` : ''}
                                           </span>
-                                          <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-700">
-                                            Score: {src.score}
-                                          </span>
+                                          <span>Score {src.score}</span>
                                         </div>
-                                        <p className="whitespace-pre-wrap leading-relaxed text-slate-600">
+                                        <p className="whitespace-pre-wrap leading-relaxed">
                                           {src.excerpt}
                                         </p>
                                       </div>
@@ -868,26 +778,23 @@ export default function YakshaAIPage() {
                 )}
 
                 {asking && (
-                  <div className="flex items-center gap-2 rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-3 text-xs font-medium text-violet-800">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Searching document passages and generating grounded answer...
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#F2F2F7] px-3.5 py-2 text-[12px] font-medium text-[#636366]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#007AFF]" />
+                    Searching text...
                   </div>
                 )}
                 <div ref={chatEndRef} />
               </div>
 
-              {/* Error & Question Input Bar */}
-              <div className="border-t border-slate-100 p-4">
+              {/* Input Bar */}
+              <div className="border-t border-black/[0.05] p-3.5">
                 {askError && (
-                  <div className="mb-3 flex items-start justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>{askError}</span>
-                    </div>
+                  <div className="mb-2.5 flex items-center justify-between rounded-xl bg-[#FF3B30]/10 px-3 py-2 text-[12px] text-[#FF3B30]">
+                    <span>{askError}</span>
                     <button
                       type="button"
                       onClick={() => setAskError(null)}
-                      className="font-semibold hover:underline"
+                      className="font-semibold"
                     >
                       Dismiss
                     </button>
@@ -899,7 +806,7 @@ export default function YakshaAIPage() {
                     e.preventDefault();
                     handleAsk();
                   }}
-                  className="flex gap-2"
+                  className="flex items-center gap-2"
                 >
                   <input
                     type="text"
@@ -907,25 +814,57 @@ export default function YakshaAIPage() {
                     onChange={(e) => setQuestion(e.target.value)}
                     disabled={!activeDoc || asking}
                     placeholder={
-                      activeDoc
-                        ? 'Ask a question about the uploaded book or text...'
-                        : 'Upload a file or paste text on the left to start asking...'
+                      activeDoc ? 'Ask a question...' : 'Add a document first...'
                     }
-                    className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-hidden disabled:opacity-60"
+                    className="flex-1 rounded-full bg-[#F2F2F7] px-4 py-2.5 text-[14px] text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden disabled:opacity-50"
                   />
                   <button
                     type="submit"
                     disabled={!activeDoc || asking || !question.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-50"
+                    aria-label="Send question"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#007AFF] text-white transition hover:bg-[#0066D6] disabled:opacity-40"
                   >
                     <Send className="h-4 w-4" />
-                    Ask
                   </button>
                 </form>
               </div>
             </div>
           </section>
         </div>
+
+        {/* Clean iOS Grouped Footer */}
+        <footer className="mt-8 rounded-[22px] border border-black/[0.05] bg-white px-5 py-5 text-[12px] text-[#636366] shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div>
+              <p className="font-semibold text-[#1C1C1E]">How It Works</p>
+              <p className="mt-1 leading-relaxed">
+                Splits your text into passages, finds the best matches with BM25, and answers strictly from those passages—or replies <em>Not found</em>.
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-[#FF9500]">Responsible Use</p>
+              <p className="mt-1 leading-relaxed">
+                Do not upload explicit, harmful, illegal, or sensitive personal content. Use Yaksha AI wisely for study and research.
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-[#1C1C1E]">Terms of Use</p>
+              <p className="mt-1 leading-relaxed">
+                You are responsible for uploaded content. Answers are for informational use only; please do not abuse or spam the service.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.05] pt-3 text-[12px] text-[#8E8E93]">
+            <span>
+              Yaksha AI — Made by{' '}
+              <Link href="/portfolio" className="font-medium text-[#007AFF] hover:underline">
+                Prasad Jatkar
+              </Link>
+            </span>
+            <span>© {new Date().getFullYear()} Prasad Jatkar</span>
+          </div>
+        </footer>
       </main>
     </div>
   );
