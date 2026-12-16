@@ -8,16 +8,15 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-import httpx
 from openai import OpenAI
 
 from retriever import SearchResult
 
 QAStatus = Literal["answered", "not_found", "invalid_question"]
 
-DEFAULT_LLM_PROVIDER = "pollinations"
-DEFAULT_LLM_BASE_URL = "https://text.pollinations.ai/openai"
-DEFAULT_LLM_MODEL = "openai"
+DEFAULT_LLM_PROVIDER = "ollama"
+DEFAULT_LLM_BASE_URL = "http://localhost:11434/v1"
+DEFAULT_LLM_MODEL = "llama3.2"
 
 SYSTEM_PROMPT = """You are Yaksha AI, an honest, strictly grounded document and textbook Q&A assistant.
 
@@ -115,10 +114,10 @@ def validate_question(question: str) -> tuple[bool, str]:
 
 
 def resolve_llm_config() -> ResolvedLLMConfig:
-    """Resolve the single free open-source LLM config (with optional env overrides)."""
+    """Resolve the single free open-source Ollama LLM config (with optional env overrides)."""
     base_url = (os.getenv("LLM_BASE_URL") or DEFAULT_LLM_BASE_URL).strip()
     model = (os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL).strip()
-    api_key = (os.getenv("LLM_API_KEY") or "yaksha-free").strip()
+    api_key = (os.getenv("LLM_API_KEY") or "ollama").strip()
     provider = (os.getenv("LLM_PROVIDER") or DEFAULT_LLM_PROVIDER).strip().lower()
 
     return ResolvedLLMConfig(
@@ -249,30 +248,6 @@ def _parse_llm_response(
     )
 
 
-def _call_direct_pollinations(
-    config: ResolvedLLMConfig,
-    messages: list[dict[str, str]],
-) -> str:
-    """Fallback direct POST for OpenAI-compatible endpoints mounted at the exact URL."""
-    resp = httpx.post(
-        config.base_url,
-        headers={"Content-Type": "application/json"},
-        json={
-            "model": config.model,
-            "temperature": 0.0,
-            "max_tokens": 700,
-            "messages": messages,
-        },
-        timeout=30.0,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    choices = data.get("choices") or []
-    if choices and isinstance(choices[0], dict):
-        return str((choices[0].get("message") or {}).get("content") or "")
-    return ""
-
-
 def answer_with_llm(
     question: str,
     doc_title: str,
@@ -280,7 +255,7 @@ def answer_with_llm(
     config: ResolvedLLMConfig,
     client_factory: Any | None = None,
 ) -> QAResult:
-    """Use the free OpenAI-compatible LLM to evaluate the question against retrieved passages."""
+    """Use the free open-source Ollama OpenAI-compatible LLM to evaluate the question."""
     context_block = _build_context_block(results)
     user_message = (
         f"Document Title: {doc_title}\n\n"
@@ -305,17 +280,15 @@ def answer_with_llm(
         if completion.choices and completion.choices[0].message:
             raw_content = completion.choices[0].message.content or ""
     except Exception as sdk_exc:
-        if config.provider == "pollinations" and client_factory is None:
-            try:
-                raw_content = _call_direct_pollinations(config, messages)
-            except Exception as direct_exc:
-                raise LLMUpstreamError(
-                    f"Failed to query free LLM ({config.model}): {direct_exc}"
-                ) from direct_exc
-        else:
+        if config.provider == "ollama":
             raise LLMUpstreamError(
-                f"Failed to query {config.provider} ({config.model}): {sdk_exc}"
+                f"Could not connect to Ollama ({config.model}) at {config.base_url}. "
+                "Make sure Ollama is installed and running (`ollama serve` and `ollama pull llama3.2`). "
+                f"Details: {sdk_exc}"
             ) from sdk_exc
+        raise LLMUpstreamError(
+            f"Failed to query {config.provider} ({config.model}): {sdk_exc}"
+        ) from sdk_exc
 
     if not raw_content.strip():
         return QAResult(
