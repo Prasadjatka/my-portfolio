@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/yaksha/:path*",
-      "destination": "/api/yaksha"
+      "destination": "/api/yaksha?__path=/:path*"
     }
   ]
 }

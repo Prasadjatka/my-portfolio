@@ -48,6 +48,7 @@ interface DocumentSummary {
   chunk_count: number;
   page_count: number | null;
   preview: string;
+  full_text?: string | null;
   created_at: string;
 }
 
@@ -219,6 +220,7 @@ export default function YakshaAIPage() {
   const [indexError, setIndexError] = useState<string | null>(null);
 
   const [activeDoc, setActiveDoc] = useState<DocumentSummary | null>(null);
+  const [activeDocText, setActiveDocText] = useState<string>('');
   const [showPreview, setShowPreview] = useState(false);
   const [suggestedPrompts, setSuggestedPrompts] = useState<string[]>([]);
 
@@ -357,6 +359,7 @@ export default function YakshaAIPage() {
         throw new Error(data.detail || 'Failed to extract and index file.');
       }
       setActiveDoc(data);
+      setActiveDocText(data.full_text || '');
       setChatHistory([]);
       setSuggestedPrompts([]);
       setBackendOnline(true);
@@ -402,6 +405,7 @@ export default function YakshaAIPage() {
         throw new Error(data.detail || 'Failed to index pasted text.');
       }
       setActiveDoc(data);
+      setActiveDocText(data.full_text || '');
       setChatHistory([]);
       setSuggestedPrompts(sampleQuestions || []);
       setBackendOnline(true);
@@ -437,6 +441,7 @@ export default function YakshaAIPage() {
       }
     }
     setActiveDoc(null);
+    setActiveDocText('');
     setChatHistory([]);
     setSuggestedPrompts([]);
     setAskError(null);
@@ -471,7 +476,7 @@ export default function YakshaAIPage() {
           provider: selectedProvider,
           model: selectedModel.trim() || undefined,
           api_key: apiKeyInput.trim() || undefined,
-          document_text: pasteText.trim() || undefined,
+          document_text: (activeDocText || pasteText).trim() || undefined,
           document_title: activeDoc.title,
         }),
       });

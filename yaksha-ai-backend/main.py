@@ -46,6 +46,7 @@ class StoredDocument:
     page_count: int | None
     preview: str
     created_at: str
+    full_text: str
     index: DocumentIndex
 
 
@@ -59,6 +60,7 @@ class DocumentSummary(BaseModel):
     chunk_count: int
     page_count: int | None
     preview: str
+    full_text: str | None = None
     created_at: str
 
 
@@ -161,6 +163,7 @@ def _save_document(
         page_count=page_count,
         preview=preview,
         created_at=datetime.now(timezone.utc).isoformat(),
+        full_text=normalized[:250_000],
         index=DocumentIndex(chunks),
     )
 
@@ -183,6 +186,7 @@ def _to_summary(doc: StoredDocument) -> DocumentSummary:
         chunk_count=doc.chunk_count,
         page_count=doc.page_count,
         preview=doc.preview,
+        full_text=doc.full_text,
         created_at=doc.created_at,
     )
 
