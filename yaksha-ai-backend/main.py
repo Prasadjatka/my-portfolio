@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import uuid
@@ -26,6 +27,12 @@ from llm_service import (
 from retriever import DocumentIndex, chunk_text
 
 load_dotenv()
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger("yaksha.api")
 
 MAX_DOCUMENTS = 50
 MAX_PASTED_CHARS = 1_500_000
@@ -167,6 +174,15 @@ def _save_document(
         while len(_documents) > MAX_DOCUMENTS:
             _documents.popitem(last=False)
 
+    logger.info(
+        "Indexed document: doc_id=%s source=%s title=%r chars=%d words=%d chunks=%d",
+        doc_id,
+        source_type,
+        record.title,
+        record.char_count,
+        record.word_count,
+        record.chunk_count,
+    )
     return _to_summary(record)
 
 
@@ -201,11 +217,22 @@ def _get_document(doc_id: str) -> StoredDocument:
 @app.get("/api/health")
 def health() -> dict:
     resolved = resolve_llm_config()
+    api_key_configured = bool(resolved.api_key and resolved.api_key != "ollama")
+    logger.info(
+        "Health check: provider=%s base_url=%s model=%s api_key_configured=%s docs=%d",
+        resolved.provider,
+        resolved.base_url,
+        resolved.model,
+        api_key_configured,
+        len(_documents),
+    )
     return {
         "status": "ok",
         "service": "yaksha-ai-backend",
         "default_provider": resolved.provider,
+        "base_url": resolved.base_url,
         "default_model": resolved.model,
+        "api_key_configured": api_key_configured,
         "has_server_llm_ready": True,
         "indexed_documents": len(_documents),
     }
@@ -260,10 +287,12 @@ def delete_document(doc_id: str) -> dict:
 
 @app.post("/api/ask", response_model=AskResponse)
 def ask_question(payload: AskRequest) -> AskResponse:
+    logger.info("Ask request: doc_id=%s question_len=%d", payload.doc_id, len(payload.question))
     try:
         doc = _get_document(payload.doc_id)
     except HTTPException:
         if payload.document_text and payload.document_text.strip():
+            logger.info("Cold-start fallback: re-indexing document_text for doc_id=%s", payload.doc_id)
             summary = _save_document(
                 title=payload.document_title or "Uploaded Document",
                 text=payload.document_text,
@@ -271,10 +300,12 @@ def ask_question(payload: AskRequest) -> AskResponse:
             )
             doc = _get_document(summary.doc_id)
         else:
+            logger.warning("Document not found and no fallback text provided: doc_id=%s", payload.doc_id)
             raise
 
     is_valid, invalid_reason = validate_question(payload.question)
     if not is_valid:
+        logger.info("Question rejected by validator: doc_id=%s reason=%s", doc.doc_id, invalid_reason)
         return AskResponse(
             doc_id=doc.doc_id,
             question=payload.question,
@@ -289,9 +320,17 @@ def ask_question(payload: AskRequest) -> AskResponse:
     try:
         llm_config = resolve_llm_config()
     except LLMConfigurationError as exc:
+        logger.error("LLM configuration error: %s", exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     search_results = doc.index.search(payload.question, top_k=payload.top_k)
+    top_scores = [res.score for res in search_results]
+    logger.info(
+        "BM25 search complete: doc_id=%s chunks_returned=%d scores=%s",
+        doc.doc_id,
+        len(search_results),
+        top_scores,
+    )
 
     try:
         qa_result = answer_with_llm(
@@ -301,7 +340,16 @@ def ask_question(payload: AskRequest) -> AskResponse:
             config=llm_config,
         )
     except LLMUpstreamError as exc:
+        logger.error("Ask failed upstream: doc_id=%s error=%s", doc.doc_id, exc)
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    logger.info(
+        "Ask complete: doc_id=%s status=%s found=%s cited=%s",
+        doc.doc_id,
+        qa_result.status,
+        qa_result.found,
+        qa_result.cited_passages,
+    )
 
     sources = [
         SourcePassage(

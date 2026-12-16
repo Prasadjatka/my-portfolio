@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from dataclasses import dataclass
@@ -12,11 +13,15 @@ from openai import OpenAI
 
 from retriever import SearchResult
 
+logger = logging.getLogger("yaksha.llm")
+
 QAStatus = Literal["answered", "not_found", "invalid_question"]
 
 DEFAULT_LLM_PROVIDER = "ollama"
-DEFAULT_LLM_BASE_URL = "http://localhost:11434/v1"
-DEFAULT_LLM_MODEL = "llama3.2"
+PROVIDER_DEFAULTS: dict[str, tuple[str, str]] = {
+    "ollama": ("http://localhost:11434/v1", "llama3.2"),
+    "groq": ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant"),
+}
 
 SYSTEM_PROMPT = """You are Yaksha AI, an honest, strictly grounded document and textbook Q&A assistant.
 
@@ -114,11 +119,14 @@ def validate_question(question: str) -> tuple[bool, str]:
 
 
 def resolve_llm_config() -> ResolvedLLMConfig:
-    """Resolve the single free open-source Ollama LLM config (with optional env overrides)."""
-    base_url = (os.getenv("LLM_BASE_URL") or DEFAULT_LLM_BASE_URL).strip()
-    model = (os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL).strip()
-    api_key = (os.getenv("LLM_API_KEY") or "ollama").strip()
+    """Resolve the free open-source LLM config from env vars (defaults to local Ollama)."""
     provider = (os.getenv("LLM_PROVIDER") or DEFAULT_LLM_PROVIDER).strip().lower()
+    default_url, default_model = PROVIDER_DEFAULTS.get(
+        provider, PROVIDER_DEFAULTS[DEFAULT_LLM_PROVIDER]
+    )
+    base_url = (os.getenv("LLM_BASE_URL") or default_url).strip()
+    model = (os.getenv("LLM_MODEL") or default_model).strip()
+    api_key = (os.getenv("LLM_API_KEY") or "ollama").strip()
 
     return ResolvedLLMConfig(
         provider=provider,
@@ -268,26 +276,73 @@ def answer_with_llm(
     ]
 
     raw_content = ""
+    used_model = config.model
+    key_hint = (
+        f"{config.api_key[:4]}..." if len(config.api_key) >= 4 and config.api_key != "ollama" else config.api_key
+    )
+    logger.info(
+        "LLM request start: provider=%s base_url=%s model=%s key=%s passages=%d",
+        config.provider,
+        config.base_url,
+        used_model,
+        key_hint,
+        len(results),
+    )
     try:
         factory = client_factory or OpenAI
         client = factory(base_url=config.base_url, api_key=config.api_key)
-        completion = client.chat.completions.create(
-            model=config.model,
-            temperature=0.0,
-            max_tokens=700,
-            messages=messages,
-        )
+        try:
+            completion = client.chat.completions.create(
+                model=used_model,
+                temperature=0.0,
+                max_tokens=700,
+                messages=messages,
+            )
+        except Exception as first_exc:
+            logger.warning(
+                "Primary LLM call failed: provider=%s model=%s error=%s",
+                config.provider,
+                used_model,
+                first_exc,
+            )
+            if (
+                config.provider == "groq"
+                and used_model != "llama-3.1-8b-instant"
+                and "404" in str(first_exc)
+            ):
+                used_model = "llama-3.1-8b-instant"
+                logger.info("Retrying Groq with fallback model=%s", used_model)
+                completion = client.chat.completions.create(
+                    model=used_model,
+                    temperature=0.0,
+                    max_tokens=700,
+                    messages=messages,
+                )
+            else:
+                raise
         if completion.choices and completion.choices[0].message:
             raw_content = completion.choices[0].message.content or ""
+        logger.info(
+            "LLM response received: provider=%s model=%s chars=%d",
+            config.provider,
+            used_model,
+            len(raw_content),
+        )
     except Exception as sdk_exc:
+        logger.exception(
+            "LLM upstream error: provider=%s base_url=%s model=%s",
+            config.provider,
+            config.base_url,
+            used_model,
+        )
         if config.provider == "ollama":
             raise LLMUpstreamError(
-                f"Could not connect to Ollama ({config.model}) at {config.base_url}. "
+                f"Could not connect to Ollama ({used_model}) at {config.base_url}. "
                 "Make sure Ollama is installed and running (`ollama serve` and `ollama pull llama3.2`). "
                 f"Details: {sdk_exc}"
             ) from sdk_exc
         raise LLMUpstreamError(
-            f"Failed to query {config.provider} ({config.model}): {sdk_exc}"
+            f"Failed to query {config.provider} ({used_model}): {sdk_exc}"
         ) from sdk_exc
 
     if not raw_content.strip():
@@ -298,12 +353,12 @@ def answer_with_llm(
             reason="Empty response from LLM.",
             cited_passages=[],
             provider=config.provider,
-            model=config.model,
+            model=used_model,
         )
 
     return _parse_llm_response(
         raw_content=raw_content,
         max_passages=len(results),
         provider=config.provider,
-        model=config.model,
+        model=used_model,
     )
