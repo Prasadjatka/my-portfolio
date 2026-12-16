@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/yaksha/:path*",
+      "destination": "/api/yaksha"
+    }
+  ]
+}

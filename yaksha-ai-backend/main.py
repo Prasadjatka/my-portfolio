@@ -75,6 +75,8 @@ class AskRequest(BaseModel):
     api_key: str | None = None
     base_url: str | None = None
     top_k: int = Field(default=5, ge=1, le=10)
+    document_text: str | None = None
+    document_title: str | None = None
 
 
 class SourcePassage(BaseModel):
@@ -292,7 +294,18 @@ def delete_document(doc_id: str) -> dict:
 
 @app.post("/api/ask", response_model=AskResponse)
 def ask_question(payload: AskRequest) -> AskResponse:
-    doc = _get_document(payload.doc_id)
+    try:
+        doc = _get_document(payload.doc_id)
+    except HTTPException:
+        if payload.document_text and payload.document_text.strip():
+            summary = _save_document(
+                title=payload.document_title or "Uploaded Document",
+                text=payload.document_text,
+                source_type="text",
+            )
+            doc = _get_document(summary.doc_id)
+        else:
+            raise
 
     is_valid, invalid_reason = validate_question(payload.question)
     if not is_valid:

@@ -74,7 +74,7 @@ interface ChatEntry {
 }
 
 const DEFAULT_API_BASE =
-  process.env.NEXT_PUBLIC_YAKSHA_API_URL || 'http://localhost:8000';
+  process.env.NEXT_PUBLIC_YAKSHA_API_URL || '/api/yaksha';
 
 const FALLBACK_PROVIDERS: ProviderOption[] = [
   {
@@ -240,7 +240,15 @@ export default function YakshaAIPage() {
         const savedProvider = sessionStorage.getItem('yaksha_provider');
         const savedModel = sessionStorage.getItem('yaksha_model');
         const savedKey = sessionStorage.getItem('yaksha_api_key');
-        if (savedBase) setApiBase(savedBase);
+        if (savedBase) {
+          setApiBase(savedBase);
+        } else if (
+          !process.env.NEXT_PUBLIC_YAKSHA_API_URL &&
+          (window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1')
+        ) {
+          setApiBase('http://localhost:8000');
+        }
         if (savedProvider) setSelectedProvider(savedProvider);
         if (savedModel) setSelectedModel(savedModel);
         if (savedKey) setApiKeyInput(savedKey);
@@ -463,6 +471,8 @@ export default function YakshaAIPage() {
           provider: selectedProvider,
           model: selectedModel.trim() || undefined,
           api_key: apiKeyInput.trim() || undefined,
+          document_text: pasteText.trim() || undefined,
+          document_title: activeDoc.title,
         }),
       });
 
