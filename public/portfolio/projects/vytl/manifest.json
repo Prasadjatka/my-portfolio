@@ -1,0 +1,16 @@
+{
+  "name": "Vytl — Indian Diet, Health & Hydration Tracker",
+  "short_name": "Vytl",
+  "description": "Offline-capable Indian diet tracker, hydration & exercise planner, vitals log, and daily motivation hub.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F7F7",
+  "theme_color": "#FF5757",
+  "icons": [
+    {
+      "src": "./vytl-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1532,30 +1532,26 @@ export default function Portfolio() {
               </div>
             </div>
 
-            {/* Project 14 - Upcoming: Vytl */}
-            <div className="project-card upcoming-card glass">
+            {/* Project 14 - Live: Vytl */}
+            <div className="project-card glass">
               <div className="project-image vytl-theme">
-                <span className="upcoming-badge">
-                  <span className="upcoming-pulse" aria-hidden="true" />
-                  Upcoming Project
-                </span>
                 <span className="proj-emoji">⚡</span>
                 <span className="label">Vytl</span>
               </div>
               <div className="project-content">
-                <span className="upcoming-pill-inline vytl">
-                  <i className="fa-solid fa-heart-pulse" aria-hidden="true" /> Upcoming Release
-                </span>
-                <h3>Vytl — Fitness, Diet &amp; Sleep Tracker</h3>
-                <p><strong>Next.js, TypeScript, Interactive Metrics, Wellness Engine</strong></p>
+                <h3>Vytl — Indian Diet, Health, Hydration &amp; Exercise Tracker</h3>
+                <p><strong>HTML, CSS, JavaScript, IndexedDB, Offline PWA</strong></p>
                 <p>
-                  Holistic fitness &amp; vitality companion unifying daily motivation, adaptive workout schedules, nutrition &amp; macro tracking, sleep cycles, and habit streaks.
+                  Offline-capable wellness companion with 46 Indian foods, live meal summation, BP/Blood Sugar/Weight graphs, humorous advice popups, streaks, hydration reminders, and Motivation Hub.
                 </p>
                 <br />
-                <div style={{ textAlign: 'center' }}>
-                  <Link href="/portfolio/projects/vytl" className="btn-links">
+                <div style={{ textAlign: 'center', display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <a href="/portfolio/projects/vytl/index.html" className="btn-links">
                     <i className="fa-solid fa-bolt" aria-hidden="true" style={{ marginRight: '6px' }} />
-                    Preview Upcoming Project
+                    Launch Live App
+                  </a>
+                  <Link href="/portfolio/projects/vytl" className="btn-links">
+                    Overview
                   </Link>
                 </div>
               </div>

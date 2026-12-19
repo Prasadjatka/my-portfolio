@@ -246,7 +246,7 @@ const ROADMAP = [
   {
     phase: "Phase 3 · Launch",
     title: "Progress Analytics & Habit Challenges",
-    status: "Upcoming",
+    status: "Live",
     items: [
       "Monthly vitality reports & streak freeze protection",
       "Friend accountability circles & weekly wellness challenges",
@@ -310,7 +310,7 @@ export default function VytlProjectPage() {
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Upcoming
+                      Live
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 hidden sm:block truncate">
@@ -380,7 +380,7 @@ export default function VytlProjectPage() {
               <div className="inline-flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-xs font-bold uppercase tracking-wider">
                   <Clock className="w-3.5 h-3.5" />
-                  Upcoming Project · Interactive Concept
+                  Live Project · Interactive Concept
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-400/25 text-xs font-semibold">
                   <HeartPulse className="w-3.5 h-3.5" />
@@ -439,7 +439,7 @@ export default function VytlProjectPage() {
                   className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold transition-colors"
                 >
                   <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  Upcoming Roadmap
+                  Live Roadmap
                 </a>
               </div>
             </div>
