@@ -710,6 +710,10 @@ export default function Portfolio() {
           background: linear-gradient(135deg, #312e81 0%, #6d28d9 52%, #d97706 100%);
         }
 
+        .project-image.knowway-theme {
+          background: linear-gradient(135deg, #4c1d95 0%, #be185d 52%, #f472b6 100%);
+        }
+
         .ai-badge {
           position:absolute;
           top:14px;
@@ -1288,6 +1292,33 @@ export default function Portfolio() {
           </div>
           <div className="projects-grid">
 
+            {/* Project - KnowWay */}
+            <div className="project-card glass">
+              <div className="project-image yaksha-theme">
+                <span className="ai-badge">✨ AI+</span>
+                <img
+                  src="/knowway-logo.png"
+                  alt="KnowWay logo"
+                  style={{
+                    width: '145px',
+                    height: '145px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28))',
+                  }}
+                />
+                <span className="label">KnowWay</span>
+              </div>
+              <div className="project-content">
+                <h3>KnowWay — Chunked Reader &amp; Quiz</h3>
+                <p><strong>Next.js, React, TypeScript, Tailwind CSS, Active Recall</strong></p>
+                <p>Upload books or paste text and read in comfortable, auto-divided daily chunks or set a finish-in-N-days target. Includes auto-scroll, adjustable chunk sizes, extractive summaries, and instant memory-check quizzes.</p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/knowway" className="btn-links">Launch KnowWay</Link>
+                </div>
+              </div>
+            </div>
+
             {/* Project - Yaksha AI */}
             <div className="project-card glass">
               <div className="project-image yaksha-theme">
@@ -1503,7 +1534,41 @@ export default function Portfolio() {
               </div>
             </div>
 
-            {/* Project 13 - Upcoming: BTG */}
+            {/* Project 13 - Live: Vytl */}
+            <div className="project-card glass">
+              <div className="project-image">
+                <img
+                  src="/portfolio/projects/vytl/vytl-logo.png"
+                  alt="Vytl Logo"
+                  style={{
+                    width: '155px',
+                    height: '155px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.25))',
+                  }}
+                />
+                <span className="label">Vytl</span>
+              </div>
+              <div className="project-content">
+                <h3>Vytl — Indian Diet, Health, Hydration &amp; Exercise Tracker</h3>
+                <p><strong>HTML, CSS, JavaScript, IndexedDB, Offline PWA</strong></p>
+                <p>
+                  Offline-capable wellness companion with 46 Indian foods, live meal summation, BP/Blood Sugar/Weight graphs, humorous advice popups, streaks, hydration reminders, and Motivation Hub.
+                </p>
+                <br />
+                <div style={{ textAlign: 'center', display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <a href="/portfolio/projects/vytl/index.html" className="btn-links">
+                    <i className="fa-solid fa-bolt" aria-hidden="true" style={{ marginRight: '6px' }} />
+                    Launch Live App
+                  </a>
+                  <Link href="/portfolio/projects/vytl" className="btn-links">
+                    Overview
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Project 14 - Upcoming: BTG */}
             <div className="project-card upcoming-card glass">
               <div className="project-image btg-theme">
                 <span className="upcoming-badge">
@@ -1527,31 +1592,6 @@ export default function Portfolio() {
                   <Link href="/portfolio/projects/btg" className="btn-links">
                     <i className="fa-solid fa-compass" aria-hidden="true" style={{ marginRight: '6px' }} />
                     Preview Upcoming Project
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Project 14 - Live: Vytl */}
-            <div className="project-card glass">
-              <div className="project-image vytl-theme">
-                <span className="proj-emoji">⚡</span>
-                <span className="label">Vytl</span>
-              </div>
-              <div className="project-content">
-                <h3>Vytl — Indian Diet, Health, Hydration &amp; Exercise Tracker</h3>
-                <p><strong>HTML, CSS, JavaScript, IndexedDB, Offline PWA</strong></p>
-                <p>
-                  Offline-capable wellness companion with 46 Indian foods, live meal summation, BP/Blood Sugar/Weight graphs, humorous advice popups, streaks, hydration reminders, and Motivation Hub.
-                </p>
-                <br />
-                <div style={{ textAlign: 'center', display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <a href="/portfolio/projects/vytl/index.html" className="btn-links">
-                    <i className="fa-solid fa-bolt" aria-hidden="true" style={{ marginRight: '6px' }} />
-                    Launch Live App
-                  </a>
-                  <Link href="/portfolio/projects/vytl" className="btn-links">
-                    Overview
                   </Link>
                 </div>
               </div>
