@@ -380,20 +380,20 @@ export default function YakshaAIPage() {
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] antialiased selection:bg-[#007AFF]/20">
       {/* iOS Frosted Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/75 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           <Link
             href="/portfolio#projects"
-            className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition hover:opacity-75"
+            className="inline-flex shrink-0 items-center gap-0.5 text-[14px] font-medium text-[#007AFF] transition hover:opacity-75 sm:text-[15px]"
           >
             <ChevronLeft className="h-5 w-5 -ml-1" />
             Portfolio
           </Link>
 
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-[#007AFF] to-[#5856D6] text-white shadow-xs">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-b from-[#007AFF] to-[#5856D6] text-white shadow-xs">
               <BookOpen className="h-4 w-4" />
             </div>
-            <span className="text-[17px] font-semibold tracking-tight text-[#1C1C1E]">
+            <span className="truncate text-[15px] font-semibold tracking-tight text-[#1C1C1E] sm:text-[17px]">
               Yaksha AI
             </span>
           </div>
@@ -402,7 +402,7 @@ export default function YakshaAIPage() {
             type="button"
             onClick={checkBackendHealth}
             title="Check Python API status"
-            className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1 text-[12px] font-medium text-[#3A3A3C] transition hover:bg-black/[0.08]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#3A3A3C] transition hover:bg-black/[0.08] sm:px-3 sm:text-[12px]"
           >
             <span
               className={`h-2 w-2 rounded-full ${
@@ -423,7 +423,7 @@ export default function YakshaAIPage() {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
         {backendOnline === false && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF9500]/25 bg-[#FF9500]/10 px-4 py-3 text-[13px] text-[#8E4B00]">
             <span>
@@ -440,10 +440,10 @@ export default function YakshaAIPage() {
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
           {/* Left Panel: Document Source */}
           <section className="lg:col-span-5 space-y-4">
-            <div className="rounded-[22px] border border-black/[0.05] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+            <div className="rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
               {/* iOS Segmented Control */}
               <div className="mb-4 grid grid-cols-2 rounded-xl bg-[#E5E5EA]/80 p-1">
                 <button
@@ -505,7 +505,7 @@ export default function YakshaAIPage() {
                         fileInputRef.current?.click();
                       }
                     }}
-                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-10 text-center transition ${
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-7 text-center transition sm:py-10 ${
                       dragActive
                         ? 'border-[#007AFF] bg-[#007AFF]/[0.06]'
                         : 'border-[#C7C7CC] bg-[#F9F9FB] hover:border-[#007AFF]/60 hover:bg-[#007AFF]/[0.03]'
@@ -540,14 +540,14 @@ export default function YakshaAIPage() {
                     value={pasteTitle}
                     onChange={(e) => setPasteTitle(e.target.value)}
                     placeholder="Title (optional)"
-                    className="w-full rounded-xl bg-[#F2F2F7] px-3.5 py-2.5 text-[14px] text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden"
+                    className="w-full rounded-xl bg-[#F2F2F7] px-3.5 py-2.5 text-[16px] text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden sm:text-[14px]"
                   />
                   <textarea
-                    rows={7}
+                    rows={5}
                     value={pasteText}
                     onChange={(e) => setPasteText(e.target.value)}
                     placeholder="Paste your textbook chapter, notes, or article..."
-                    className="w-full rounded-2xl bg-[#F2F2F7] p-3.5 text-[14px] leading-relaxed text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden"
+                    className="w-full rounded-2xl bg-[#F2F2F7] p-3.5 text-[16px] leading-relaxed text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden sm:text-[14px]"
                   />
                   <button
                     type="button"
@@ -644,9 +644,9 @@ export default function YakshaAIPage() {
 
           {/* Right Panel: iOS Messages-Style Q&A */}
           <section className="lg:col-span-7">
-            <div className="flex h-[620px] flex-col rounded-[22px] border border-black/[0.05] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+            <div className="flex h-[70dvh] min-h-[440px] max-h-[640px] flex-col rounded-[22px] border border-black/[0.05] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] lg:h-[620px] lg:max-h-none">
               {/* Chat Header */}
-              <div className="flex items-center justify-between border-b border-black/[0.05] px-5 py-3.5">
+              <div className="flex items-center justify-between gap-2 border-b border-black/[0.05] px-4 py-3 sm:px-5 sm:py-3.5">
                 <div>
                   <h2 className="text-[15px] font-semibold text-[#1C1C1E]">
                     Ask Yaksha AI
@@ -667,9 +667,9 @@ export default function YakshaAIPage() {
               </div>
 
               {/* Messages */}
-              <div className="flex-1 space-y-4 overflow-y-auto p-5">
+              <div className="flex-1 space-y-4 overflow-y-auto p-3.5 sm:p-5">
                 {!activeDoc ? (
-                  <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                  <div className="flex h-full flex-col items-center justify-center px-4 text-center sm:px-6">
                     <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93]">
                       <Search className="h-5 w-5" />
                     </div>
@@ -677,7 +677,9 @@ export default function YakshaAIPage() {
                       Add a book or text to begin
                     </p>
                     <p className="mt-1 max-w-xs text-[13px] text-[#8E8E93]">
-                      Upload a file or paste any text on the left, then ask questions here.
+                      Upload a file or paste any text{' '}
+                      <span className="lg:hidden">above</span>
+                      <span className="hidden lg:inline">on the left</span>, then ask questions here.
                     </p>
                   </div>
                 ) : chatHistory.length === 0 ? (
@@ -713,14 +715,14 @@ export default function YakshaAIPage() {
                       <div key={entry.id} className="space-y-2.5">
                         {/* Outgoing iOS Blue Bubble */}
                         <div className="flex justify-end">
-                          <div className="max-w-[80%] rounded-[18px] rounded-br-[4px] bg-[#007AFF] px-4 py-2.5 text-[14px] text-white">
+                          <div className="max-w-[85%] break-words rounded-[18px] rounded-br-[4px] bg-[#007AFF] px-4 py-2.5 text-[14px] text-white sm:max-w-[80%]">
                             <p>{entry.question}</p>
                           </div>
                         </div>
 
                         {/* Incoming iOS Bubble */}
                         <div className="flex justify-start">
-                          <div className="max-w-[88%] rounded-[18px] rounded-bl-[4px] bg-[#F2F2F7] px-4 py-3 text-[#1C1C1E]">
+                          <div className="max-w-[92%] break-words rounded-[18px] rounded-bl-[4px] bg-[#F2F2F7] px-3.5 py-3 text-[#1C1C1E] sm:max-w-[88%] sm:px-4">
                             <div className="mb-1.5 flex items-center justify-between gap-2">
                               <StatusPill status={entry.status} />
                               <span className="text-[11px] text-[#8E8E93]">
@@ -787,7 +789,7 @@ export default function YakshaAIPage() {
               </div>
 
               {/* Input Bar */}
-              <div className="border-t border-black/[0.05] p-3.5">
+              <div className="border-t border-black/[0.05] p-3 sm:p-3.5">
                 {askError && (
                   <div className="mb-2.5 flex items-center justify-between rounded-xl bg-[#FF3B30]/10 px-3 py-2 text-[12px] text-[#FF3B30]">
                     <span>{askError}</span>
@@ -816,7 +818,7 @@ export default function YakshaAIPage() {
                     placeholder={
                       activeDoc ? 'Ask a question...' : 'Add a document first...'
                     }
-                    className="flex-1 rounded-full bg-[#F2F2F7] px-4 py-2.5 text-[14px] text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden disabled:opacity-50"
+                    className="min-w-0 flex-1 rounded-full bg-[#F2F2F7] px-4 py-2.5 text-[16px] text-[#1C1C1E] placeholder-[#8E8E93] focus:bg-[#E5E5EA]/60 focus:outline-hidden disabled:opacity-50 sm:text-[14px]"
                   />
                   <button
                     type="submit"
@@ -833,7 +835,7 @@ export default function YakshaAIPage() {
         </div>
 
         {/* Clean iOS Grouped Footer */}
-        <footer className="mt-8 rounded-[22px] border border-black/[0.05] bg-white px-5 py-5 text-[12px] text-[#636366] shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+        <footer className="mt-6 rounded-[22px] border border-black/[0.05] bg-white px-4 py-4 text-[12px] text-[#636366] shadow-[0_2px_12px_rgba(0,0,0,0.02)] sm:mt-8 sm:px-5 sm:py-5">
           <div className="grid gap-4 md:grid-cols-3">
             <div>
               <p className="font-semibold text-[#1C1C1E]">How It Works</p>
