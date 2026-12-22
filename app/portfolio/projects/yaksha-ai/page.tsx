@@ -145,6 +145,7 @@ export default function YakshaAIPage() {
   const [askError, setAskError] = useState<string | null>(null);
   const [chatHistory, setChatHistory] = useState<ChatEntry[]>([]);
   const [expandedSources, setExpandedSources] = useState<Record<string, boolean>>({});
+  const [currentYear, setCurrentYear] = useState(2026);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -152,6 +153,7 @@ export default function YakshaAIPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      setCurrentYear(new Date().getFullYear());
       if (
         !process.env.NEXT_PUBLIC_YAKSHA_API_URL &&
         (window.location.hostname === 'localhost' ||
@@ -864,7 +866,7 @@ export default function YakshaAIPage() {
                 Prasad Jatkar
               </Link>
             </span>
-            <span>© {new Date().getFullYear()} Prasad Jatkar</span>
+            <span>© {currentYear} Prasad Jatkar</span>
           </div>
         </footer>
       </main>
