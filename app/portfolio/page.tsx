@@ -1503,7 +1503,16 @@ export default function Portfolio() {
             {/* Project 11 (Second Last) */}
             <div className="project-card glass">
               <div className="project-image">
-                <span className="proj-emoji">🏃</span>
+                <img
+                  src="/daily-rat-race-logo.png"
+                  alt="Daily Rat Race logo"
+                  style={{
+                    width: '145px',
+                    height: '145px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.25))',
+                  }}
+                />
                 <span className="label">Daily Rat Race</span>
               </div>
               <div className="project-content">
