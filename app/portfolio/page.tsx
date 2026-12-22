@@ -1432,6 +1432,12 @@ export default function Portfolio() {
                 <h3>School Management System</h3>
                 <p><strong>HTML, PHP, CSS, Javascript, MySQL</strong></p>
                 <p>CRUD-based system for managing student data. Won Best Project for this at MIT.</p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/school-management" className="btn-links">
+                    View Blueprint
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -1445,6 +1451,12 @@ export default function Portfolio() {
                 <h3>Timetable Management System</h3>
                 <p><strong>HTML, PHP, CSS, Javascript, MySQL</strong></p>
                 <p>MIT Professors requested me for managing timetable and schedule. Developed this site with strong logic and practically implemented this site for MIT Staff.</p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/timetable-management" className="btn-links">
+                    View Blueprint
+                  </Link>
+                </div>
               </div>
             </div>
 			
@@ -1507,8 +1519,8 @@ export default function Portfolio() {
                   src="/daily-rat-race-logo.png"
                   alt="Daily Rat Race logo"
                   style={{
-                    width: '145px',
-                    height: '145px',
+                    width: '155px',
+                    height: '155px',
                     objectFit: 'contain',
                     filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.25))',
                   }}
