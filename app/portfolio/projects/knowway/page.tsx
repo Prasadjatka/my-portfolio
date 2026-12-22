@@ -300,6 +300,11 @@ export default function KnowWayPage() {
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [summaryReturnTo, setSummaryReturnTo] = useState<"prompt" | "results">("prompt");
+  const [currentYear, setCurrentYear] = useState(2026);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1184,7 +1189,7 @@ export default function KnowWayPage() {
                 Prasad Jatkar
               </Link>
             </span>
-            <span>© {new Date().getFullYear()} Prasad Jatkar</span>
+            <span>© {currentYear} Prasad Jatkar</span>
           </div>
         </footer>
       </main>
