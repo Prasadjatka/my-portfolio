@@ -1323,7 +1323,16 @@ export default function Portfolio() {
             <div className="project-card glass">
               <div className="project-image yaksha-theme">
                 <span className="ai-badge">✨ AI+</span>
-                <span className="proj-emoji">🦉</span>
+                <img
+                  src="/yaksha-ai-logo.png"
+                  alt="Yaksha AI logo"
+                  style={{
+                    width: '155px',
+                    height: '155px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28))',
+                  }}
+                />
                 <span className="label">Yaksha AI</span>
               </div>
               <div className="project-content">
@@ -1617,6 +1626,56 @@ export default function Portfolio() {
                 </div>
               </div>
             </div>
+
+            {/* Project 15 - Upcoming: Cyber Police */}
+            <div className="project-card upcoming-card glass">
+              <div
+                className="project-image"
+                style={{
+                  background: 'linear-gradient(135deg, #020617 0%, #0f172a 48%, #0284c7 100%)',
+                }}
+              >
+                <span className="upcoming-badge">
+                  <span className="upcoming-pulse" aria-hidden="true" />
+                  Upcoming Project
+                </span>
+                <img
+                  src="/cyber-police-logo.png"
+                  alt="Cyber Police logo"
+                  style={{
+                    width: '155px',
+                    height: '155px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 8px 22px rgba(56, 189, 248, 0.45))',
+                  }}
+                />
+                <span className="label">Cyber Police</span>
+              </div>
+              <div className="project-content">
+                <span
+                  className="upcoming-pill-inline"
+                  style={{
+                    background: 'rgba(14, 165, 233, 0.14)',
+                    color: '#0369a1',
+                    borderColor: 'rgba(14, 165, 233, 0.35)',
+                  }}
+                >
+                  <i className="fa-solid fa-shield-halved" aria-hidden="true" /> In R&amp;D &amp; Architecture
+                </span>
+                <h3>Cyber Police — Threat Defense &amp; Safety</h3>
+                <p><strong>Next.js, Python, Threat Intel, Anti-Phishing, Network Guard</strong></p>
+                <p>
+                  Futuristic cybersecurity platform designed to shield users from attackers, phishing links, malware, data leaks, and real-time cyber threats.
+                </p>
+                <br />
+                <div style={{ textAlign: 'center' }}>
+                  <Link href="/portfolio/projects/cyber-police" className="btn-links">
+                    <i className="fa-solid fa-shield-halved" aria-hidden="true" style={{ marginRight: '6px' }} />
+                    Preview Upcoming Project
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1717,7 +1776,7 @@ export default function Portfolio() {
             <h2>Get In Touch</h2>
             <p>Open to freelance projects, collaborations, and exciting opportunities.</p>
             <div className="socials">
-              <a href="tel:8788406992"><i className="fa-solid fa-phone"></i></a>
+              <a href="tel:9588672939"><i className="fa-solid fa-phone"></i></a>
               <a href="https://www.github.com/prasadjat" target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-github"></i></a>
               <a href="mailto:jpra321@gmail.com"><i className="fa-solid fa-envelope"></i></a>
             </div>

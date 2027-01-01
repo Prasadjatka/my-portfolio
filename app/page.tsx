@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Clock, Code2, Compass, Download, Mail, Phone, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, Clock, Code2, Compass, Download, Mail, Phone, Shield, Sparkles } from "lucide-react";
 
 function Reveal({
   children,
@@ -86,16 +86,17 @@ const UPCOMING_PROJECTS = [
     pillClass: "bg-amber-100 text-amber-800 border-amber-200",
   },
   {
-    emoji: "⚡",
-    title: "Vytl",
-    subtitle: "Fitness, Diet & Sleep Tracker",
+    emoji: "🛡️",
+    logo: "/cyber-police-logo.png",
+    title: "Cyber Police",
+    subtitle: "Cyber Security & Threat Defense",
     status: "Upcoming Project",
-    stack: "Next.js · Vitality Metrics · Wellness Engine",
+    stack: "Next.js · Python · Anti-Phishing · Threat Intel",
     summary:
-      "All-in-one fitness companion combining daily motivation, smart workout schedules, diet & macro planning, sleep recovery, and habits.",
-    href: "/portfolio/projects/vytl",
-    gradient: "from-emerald-600 via-teal-600 to-cyan-600",
-    pillClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+      "Futuristic cybersecurity tool built to protect users from attackers, phishing links, malware, data leaks, and real-time cyber threats.",
+    href: "/portfolio/projects/cyber-police",
+    gradient: "from-slate-950 via-blue-950 to-sky-600",
+    pillClass: "bg-sky-100 text-sky-800 border-sky-200",
   },
 ];
 
@@ -250,7 +251,7 @@ export default function HomePage() {
                   backgroundClip: "text",
                 }}
               >
-                12+ Shipped
+                15+ Shipped
               </p>
               <p className="text-xs font-medium text-slate-500 mt-1">
                 Full-Stack Apps, Portals, Websites &amp; Games
@@ -276,7 +277,7 @@ export default function HomePage() {
               href="/portfolio#projects"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-purple-700 hover:text-pink-600 transition-colors"
             >
-              See all 12+ projects <ArrowRight className="w-4 h-4" />
+              See all 15+ projects <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </Reveal>
@@ -354,9 +355,17 @@ export default function HomePage() {
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
                     Upcoming
                   </span>
-                  <span className="text-4xl mb-1.5 group-hover:scale-110 transition-transform duration-300">
-                    {project.emoji}
-                  </span>
+                  {"logo" in project && project.logo ? (
+                    <img
+                      src={project.logo}
+                      alt={`${project.title} logo`}
+                      className="w-20 h-20 object-contain mb-1.5 group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_6px_16px_rgba(56,189,248,0.45)]"
+                    />
+                  ) : (
+                    <span className="text-4xl mb-1.5 group-hover:scale-110 transition-transform duration-300">
+                      {project.emoji}
+                    </span>
+                  )}
                   <span className="text-sm font-bold tracking-wide">{project.title}</span>
                 </div>
 
@@ -367,7 +376,7 @@ export default function HomePage() {
                         {project.title === "BTG" ? (
                           <Compass className="w-3 h-3" />
                         ) : (
-                          <Zap className="w-3 h-3" />
+                          <Shield className="w-3 h-3" />
                         )}
                         {project.status}
                       </span>
@@ -444,7 +453,7 @@ export default function HomePage() {
                 <Code2 className="w-4 h-4" /> GitHub
               </a>
               <a
-                href="tel:8788406992"
+                href="tel:9588672939"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-semibold backdrop-blur-sm transition-all"
               >
                 <Phone className="w-4 h-4" /> Call Me
